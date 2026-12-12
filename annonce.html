@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=9">
+<link rel="stylesheet" href="assets/css/style.css?v=10">
 </head>
 <body data-page="annonces">
 <header id="site-header"></header>
@@ -20,8 +20,8 @@
   </section>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=9"></script>
-<script src="assets/js/core.js?v=9"></script>
+<script src="assets/js/config.js?v=10"></script>
+<script src="assets/js/core.js?v=10"></script>
 <script>
 (function(){
   const L=Lakay,$=L.$,$$=L.$$,esc=L.esc;
@@ -60,7 +60,7 @@
     $("#root").innerHTML=`<div class="detail">
       <div>
         <div class="gallery">
-          <div class="gallery-main"><img id="mainImg" src="${esc(photos[0])}" alt="${esc(l.type)} à ${esc(l.ville)}"></div>
+          <div class="gallery-main"><img id="mainImg" src="${esc(L.img(photos[0]))}" alt="${esc(l.type)} à ${esc(l.ville)}"></div>
           ${photos.length>1?`<div class="thumbs">${photos.map((p,i)=>`<button type="button" data-i="${i}" aria-current="${i===0}" aria-label="Photo ${i+1}"><img src="${esc(L.thumb(p))}" alt="" loading="lazy"></button>`).join("")}</div>`:""}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px"><span class="badge badge-green">À louer</span><span class="badge badge-soft">${esc(l.type)}</span>${l.exemple?'<span class="badge badge-dark">Annonce d\'exemple</span>':""}</div>
@@ -80,7 +80,7 @@
         ${requestBlock(l)}
       </aside>
     </div>`;
-    $$(".thumbs button").forEach(b=>b.addEventListener("click",()=>{$("#mainImg").src=photos[+b.dataset.i];$$(".thumbs button").forEach(x=>x.setAttribute("aria-current",x===b));}));
+    $$(".thumbs button").forEach(b=>b.addEventListener("click",()=>{$("#mainImg").src=L.img(photos[+b.dataset.i]);$$(".thumbs button").forEach(x=>x.setAttribute("aria-current",x===b));}));
     const fb=$("#favBig");fb.addEventListener("click",()=>setTimeout(()=>{fb.querySelector("span").textContent=fb.getAttribute("aria-pressed")==="true"?"Dans vos favoris":"Ajouter aux favoris";},50));
     const f=$("#reqForm");
     if(f)f.addEventListener("submit",async e=>{

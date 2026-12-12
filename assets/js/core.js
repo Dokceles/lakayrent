@@ -125,7 +125,9 @@
   L.normalize = normalize;
   L.photoOf = (l) => (l.photos && l.photos[0]) || "assets/img/photos/a4.jpg";
   // Vignette légère pour les cartes (les photos du site existent en deux tailles)
-  L.thumb = (u) => (/^assets\/img\/photos\/[^/]+\.jpg$/.test(u) ? u.replace("assets/img/photos/", "assets/img/photos/sm/") : u);
+  // Les photos du site existent en WebP (plus légères) : on les sert à la place des JPEG
+  L.img = (u) => (/^assets\/img\/photos\/(sm\/)?[^/]+\.jpg$/.test(u) ? u.replace(/\.jpg$/, ".webp") : u);
+  L.thumb = (u) => L.img(/^assets\/img\/photos\/[^/]+\.jpg$/.test(u) ? u.replace("assets/img/photos/", "assets/img/photos/sm/") : u);
 
   /* ================= stockage local (session + démo) ================= */
   const store = {
@@ -202,7 +204,13 @@
     if (listingsCache && !force) return listingsCache;
     let rows;
     if (!DEMO) {
-      const r = await fetch(CFG.API_URL + "?action=annonces&t=" + Date.now());
+      // Réseau mobile instable : un second essai avant d'afficher une erreur claire en français
+      const get = () => fetch(CFG.API_URL + "?action=annonces&t=" + Date.now());
+      let r;
+      try { r = await get(); } catch (e1) {
+        try { await new Promise((ok) => setTimeout(ok, 1200)); r = await get(); }
+        catch (e2) { L.track("erreur", { detail: "chargement annonces réseau" }); throw new Error("Impossible de charger les annonces pour le moment. Vérifiez votre connexion Internet puis rechargez la page."); }
+      }
       if (!r.ok) { L.track("erreur", { detail: "chargement annonces " + r.status }); throw new Error("Les annonces ne sont pas joignables (" + r.status + ")."); }
       rows = L.parseCSV(await r.text()).map(normalize);
     } else {
@@ -415,8 +423,8 @@
     const s = L.session();
     const cur = (p) => (page === p ? ' aria-current="page"' : "");
     const userBlock = s
-      ? `<a class="user-chip" href="espace.html" title="Mon espace">${s.picture ? `<img class="avatar" src="${esc(s.picture)}" alt="" referrerpolicy="no-referrer">` : `<span class="avatar">${esc((s.name || "?")[0].toUpperCase())}</span>`}<span class="hide-sm">${esc((s.name || "").split(" ")[0])}</span></a>`
-      : `<a class="btn btn-primary" href="connexion.html">${L.icon("login")}<span>Se connecter</span></a>`;
+      ? `<a class="user-chip" href="espace.html" title="Mon espace" aria-label="Mon espace">${s.picture ? `<img class="avatar" src="${esc(s.picture)}" alt="" referrerpolicy="no-referrer">` : `<span class="avatar">${esc((s.name || "?")[0].toUpperCase())}</span>`}<span class="hide-sm">${esc((s.name || "").split(" ")[0])}</span></a>`
+      : `<a class="btn btn-primary" href="connexion.html" aria-label="Se connecter">${L.icon("login")}<span>Se connecter</span></a>`;
     return `<div class="container"><div class="header-bar">
       <a class="logo" href="index.html" aria-label="LakayRent, accueil">${L.logoMark}<span><span class="logo-name">Lakay<span>Rent</span></span><span class="logo-tag">Louez malin, vivez mieux</span></span></a>
       <nav class="main-nav" id="mainNav" aria-label="Navigation principale">
