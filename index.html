@@ -12,7 +12,7 @@
 <link rel="preload" as="image" href="assets/img/photos/hero.webp" type="image/webp" media="(max-width:1699px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/img/photos/hero-4k.webp" type="image/webp" media="(min-width:1700px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/img/photos/sm/a7.webp" type="image/webp">
-<link rel="stylesheet" href="assets/css/style.css?v=23">
+<link rel="stylesheet" href="assets/css/style.css?v=24">
 </head>
 <body data-page="home">
 <header id="site-header"></header>
@@ -166,8 +166,8 @@
 </main>
 
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=23"></script>
-<script src="assets/js/core.js?v=23"></script>
+<script src="assets/js/config.js?v=24"></script>
+<script src="assets/js/core.js?v=24"></script>
 <script>
 (function(){
   const L=Lakay,$=L.$,$$=L.$$,esc=L.esc;
@@ -217,7 +217,7 @@
       <span class="hf-cta">Voir l'annonce ${L.icon("arrow")}</span></div></a>`;
     // On attend que la photo soit décodée pour tout afficher d'un coup, en fondu (pas d'apparition par morceaux)
     const img=new Image();img.src=src;
-    const show=()=>{box.innerHTML=html;box.removeAttribute("aria-busy");void box.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.remove("is-loading")));};
+    const show=()=>{box.innerHTML=html;box.removeAttribute("aria-busy");void box.offsetWidth;setTimeout(()=>box.classList.remove("is-loading"),30);};
     (img.decode?img.decode():Promise.resolve()).then(show,show);
   }
   function miniMap(rows){

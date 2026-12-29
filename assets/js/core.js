@@ -532,7 +532,7 @@
       if (!on) { th.style.width = "0"; return; }
       th.style.width = on.offsetWidth + "px"; th.style.transform = "translateX(" + on.offsetLeft + "px)";
     };
-    place(); requestAnimationFrame(() => seg.classList.add("lg-ready"));
+    place(); setTimeout(() => seg.classList.add("lg-ready"), 20);
     new MutationObserver(place).observe(seg, { subtree:true, attributes:true, attributeFilter:["aria-pressed","aria-selected"] });
     if ("ResizeObserver" in window) new ResizeObserver(place).observe(seg);
     seg.addEventListener("pointerdown", () => seg.classList.add("lg-press"));
