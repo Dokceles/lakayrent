@@ -484,6 +484,38 @@
     const burger = $("#burger");
     if (burger) burger.addEventListener("click", () => { const o = $("#mainNav").classList.toggle("open"); burger.setAttribute("aria-expanded", o); });
   }
+
+  /* Liquid glass : pastille glissante des contrôles segmentés + reflet au clic */
+  function glassSeg(seg){
+    if (seg.dataset.lg) return; seg.dataset.lg = "1";
+    const th = document.createElement("span"); th.className = "seg-thumb"; th.setAttribute("aria-hidden","true"); seg.prepend(th);
+    const btns = () => [...seg.querySelectorAll("button")];
+    const place = () => {
+      const on = btns().find(b => b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true");
+      if (!on) { th.style.width = "0"; return; }
+      th.style.width = on.offsetWidth + "px"; th.style.transform = "translateX(" + on.offsetLeft + "px)";
+    };
+    place(); requestAnimationFrame(() => seg.classList.add("lg-ready"));
+    new MutationObserver(place).observe(seg, { subtree:true, attributes:true, attributeFilter:["aria-pressed","aria-selected"] });
+    if ("ResizeObserver" in window) new ResizeObserver(place).observe(seg);
+    seg.addEventListener("pointerdown", () => seg.classList.add("lg-press"));
+    ["pointerup","pointerleave","pointercancel"].forEach(e => seg.addEventListener(e, () => seg.classList.remove("lg-press")));
+  }
+  function glassAll(){
+    document.querySelectorAll(".seg").forEach(glassSeg);
+    document.querySelectorAll(".btn,.nav-link,.cat,.g-all,.city").forEach(el => el.classList.add("lg-tap"));
+  }
+  document.addEventListener("pointerdown", (e) => {
+    const el = e.target.closest && e.target.closest(".btn,.nav-link,.cat,.g-all,.city");
+    if (!el) return; el.classList.add("lg-tap");
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--lx", (e.clientX - r.left) + "px"); el.style.setProperty("--ly", (e.clientY - r.top) + "px");
+    el.classList.add("lg-on"); const off = () => { el.classList.remove("lg-on"); };
+    el.addEventListener("pointerup", off, { once:true }); el.addEventListener("pointerleave", off, { once:true }); setTimeout(off, 600);
+  }, { passive:true });
+  L.glass = glassAll;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(glassAll)); else setTimeout(glassAll);
+  new MutationObserver(() => { if (document.querySelector(".seg:not([data-lg])")) glassAll(); }).observe(document.documentElement, { childList:true, subtree:true });
   L.refreshHeader = mountChrome;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountChrome); else mountChrome();
 })();
