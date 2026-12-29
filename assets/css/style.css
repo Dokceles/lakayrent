@@ -108,13 +108,13 @@ a{text-underline-offset:.18em;text-decoration-thickness:1.5px}
 /* ---------- hero ---------- */
 /* Un seul moment animé sur le site : l'arrivée du héros (photo qui se pose, texte qui monte). */
 .hero{position:relative;margin-top:-86px;padding:176px 0 150px;background:var(--navy);color:#fff;overflow:hidden;isolation:isolate}
-.hero::after{content:"";position:absolute;inset:0;z-index:-2;background:url('../img/photos/hero.jpg') center 60%/cover no-repeat;background-image:image-set(url('../img/photos/hero.webp') type('image/webp'),url('../img/photos/hero.jpg') type('image/jpeg'));animation:hero-settle 2.4s var(--ease-out) both}
+.hero::after{content:"";position:absolute;inset:0;z-index:-2;will-change:transform;backface-visibility:hidden;background:url('../img/photos/hero.jpg') center 60%/cover no-repeat;background-image:image-set(url('../img/photos/hero.webp') type('image/webp'),url('../img/photos/hero.jpg') type('image/jpeg'));animation:hero-settle 1.6s var(--ease-out) both}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(12,28,79,.86) 0%,rgba(12,28,79,.6) 36%,rgba(12,28,79,.12) 66%,rgba(12,28,79,0) 100%),linear-gradient(180deg,rgba(12,28,79,.3),rgba(12,28,79,0) 30%,rgba(246,246,253,0) 78%,var(--bg) 100%)}
-@keyframes hero-settle{from{transform:scale(1.08);filter:saturate(.8) blur(6px)}to{transform:none;filter:none}}
+@keyframes hero-settle{from{transform:scale(1.06);opacity:.55}to{transform:none;opacity:1}}
 .hero-inner{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:40px;align-items:end}
 .hero-copy>*{animation:rise .9s var(--ease-out) both}
 .hero-copy>:nth-child(2){animation-delay:.08s}.hero-copy>:nth-child(3){animation-delay:.16s}.hero-copy>:nth-child(4){animation-delay:.24s}
-.hero-feature{animation:rise 1s var(--ease-out) .3s both}
+.hero-feature{animation:rise .7s var(--ease-out) .15s both}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .hero h1{font-size:clamp(42px,6vw,80px);font-weight:700;letter-spacing:-.035em;line-height:1.02;margin:0 0 18px;max-width:13ch;text-shadow:0 2px 4px rgba(0,0,0,.18)}
 .hero h1 em{font-style:normal;color:var(--sun)}
@@ -693,7 +693,7 @@ html.lsel-lock body::after{content:"";position:fixed;inset:0;z-index:79;backgrou
 .sb-budget{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;font:inherit;font-weight:600;font-size:15px;color:var(--text);padding:2px 0;cursor:pointer;text-align:left;white-space:nowrap}
 .sb-budget span{overflow:hidden;text-overflow:ellipsis}
 .sb-budget:focus{outline:none}
-.hero-feature{background:rgba(12,28,79,.5);border-color:rgba(255,255,255,.28)}
+.hero-feature{background:rgba(12,28,79,.62);border-color:rgba(255,255,255,.28);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2)}
 @media (max-width:1100px){.searchbar{grid-template-columns:1fr 1fr}.searchbar .btn{grid-column:1/-1}.sb-field+.sb-field::before{display:none}.sb-where{grid-column:1/-1}}
 @media (max-width:980px){.searchbar{grid-template-columns:1fr}.sb-where{grid-column:auto}}
 /* Autocomplétion */
@@ -813,3 +813,14 @@ html.lsel-lock body::after{content:"";position:fixed;inset:0;z-index:79;backgrou
   .saved{grid-column:1/-1;order:3;display:flex;gap:8px;flex-wrap:wrap}
   .saved .btn{font-size:13.5px;min-height:40px;padding:6px 12px}
 }
+
+/* Carte « à découvrir » : place réservée pendant le chargement, puis fondu unique */
+.hero-feature>.hf-link{transition:opacity .5s var(--ease-out),transform .6s var(--ease-out),filter .5s var(--ease-out)}
+.hero-feature.is-loading>.hf-link{opacity:0;transform:scale(.985);filter:blur(6px)}
+.hf-skel{display:grid;gap:12px;padding-bottom:8px}
+.hf-skel span{display:block;border-radius:12px;background:linear-gradient(100deg,rgba(255,255,255,.10) 30%,rgba(255,255,255,.26) 50%,rgba(255,255,255,.10) 70%);background-size:220% 100%;animation:hf-sh 1.4s linear infinite}
+.hf-skel .sk-media{aspect-ratio:4/3;border-radius:18px}
+.hf-skel .sk-line{height:16px;margin:0 8px}.hf-skel .w70{width:70%;height:20px}.hf-skel .w45{width:45%}.hf-skel .w60{width:60%}
+.hf-skel .sk-btn{height:46px;border-radius:999px;margin:4px 8px 0}
+@keyframes hf-sh{to{background-position:-220% 0}}
+@media (prefers-reduced-motion:reduce){.hf-skel span{animation:none}.hero-feature>.hf-link{transition:opacity .2s}}

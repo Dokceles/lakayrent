@@ -224,6 +224,19 @@
     if (listingsCache && !force) return listingsCache;
     let rows;
     if (!DEMO) {
+      // Affichage immédiat depuis la dernière copie gardée dans le navigateur (moins de 12 h),
+      // puis mise à jour discrète en arrière-plan pour la visite suivante.
+      const CK = "lakay_listings_v1";
+      if (!force) {
+        try {
+          const c = JSON.parse(localStorage.getItem(CK) || "null");
+          if (c && c.csv && Date.now() - c.t < 12 * 3600e3) {
+            listingsCache = L.parseCSV(c.csv).map(normalize).filter((l) => l.id && l.titre && l.statut !== "masquee" && l.statut !== "supprimee");
+            fetch(CFG.API_URL + "?action=annonces&t=" + Date.now()).then((r) => (r.ok ? r.text() : null)).then((t) => { if (t && t.startsWith("id,")) try { localStorage.setItem(CK, JSON.stringify({ t: Date.now(), csv: t })); } catch (_) {} }).catch(() => {});
+            return listingsCache;
+          }
+        } catch (_) {}
+      }
       // Réseau mobile instable : un second essai avant d'afficher une erreur claire en français
       const get = () => fetch(CFG.API_URL + "?action=annonces&t=" + Date.now());
       let r;
@@ -232,7 +245,9 @@
         catch (e2) { L.track("erreur", { detail: "chargement annonces réseau" }); throw new Error("Impossible de charger les annonces pour le moment. Vérifiez votre connexion Internet puis rechargez la page."); }
       }
       if (!r.ok) { L.track("erreur", { detail: "chargement annonces " + r.status }); throw new Error("Les annonces ne sont pas joignables (" + r.status + ")."); }
-      rows = L.parseCSV(await r.text()).map(normalize);
+      const csv = await r.text();
+      if (csv.startsWith("id,")) try { localStorage.setItem("lakay_listings_v1", JSON.stringify({ t: Date.now(), csv })); } catch (_) {}
+      rows = L.parseCSV(csv).map(normalize);
     } else {
       const r = await fetch("data/annonces.csv", { cache: "no-store" });
       rows = r.ok ? L.parseCSV(await r.text()).map(normalize) : [];

@@ -6,10 +6,13 @@
 <title>LakayRent — Trouvez la maison idéale en Haïti</title>
 <meta name="description" content="Louez des maisons, appartements, villas et terrains en Haïti, classés du moins cher au plus cher. Propriétaires : publiez votre annonce avec votre compte Google.">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=22">
+<link rel="preload" as="image" href="assets/img/photos/hero.webp" type="image/webp" media="(max-width:1699px)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/img/photos/hero-4k.webp" type="image/webp" media="(min-width:1700px)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/img/photos/sm/a7.webp" type="image/webp">
+<link rel="stylesheet" href="assets/css/style.css?v=23">
 </head>
 <body data-page="home">
 <header id="site-header"></header>
@@ -21,7 +24,7 @@
         <h1>Trouvez la maison idéale <em>en Haïti</em></h1>
         <p class="lead">Louez facilement des maisons, appartements et villas en Haïti, depuis le monde entier, du moins cher au plus cher.</p>
       </div>
-      <aside class="hero-feature" id="heroFeature" aria-label="Annonce à découvrir"></aside>
+      <aside class="hero-feature is-loading" id="heroFeature" aria-label="Annonce à découvrir" aria-busy="true"><div class="hf-skel"><span class="sk-media"></span><span class="sk-line w70"></span><span class="sk-line w45"></span><span class="sk-line w60"></span><span class="sk-btn"></span></div></aside>
       <div class="hero-search">
         <form class="searchbar" id="search" action="annonces.html" role="search">
           <div class="sb-field sb-where"><span class="sb-ico" id="icoLieu"></span><div class="sb-in"><label for="sQ">Localisation</label><input id="sQ" name="q" type="text" placeholder="Ville, commune ou quartier" autocomplete="off" spellcheck="false"></div></div>
@@ -163,8 +166,8 @@
 </main>
 
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=22"></script>
-<script src="assets/js/core.js?v=22"></script>
+<script src="assets/js/config.js?v=23"></script>
+<script src="assets/js/core.js?v=23"></script>
 <script>
 (function(){
   const L=Lakay,$=L.$,$$=L.$$,esc=L.esc;
@@ -204,12 +207,18 @@
   }
   function heroFeature(list){
     const pick=list.find(l=>l.id==="a7")||list.filter(l=>l.type==="Villa"&&l.photos.length>=3)[0]||list[0];
-    if(!pick){$("#heroFeature").remove();return;}
-    $("#heroFeature").innerHTML=`<a class="hf-link" href="annonce.html?id=${encodeURIComponent(pick.id)}">
+    const box=$("#heroFeature");
+    if(!pick){box.remove();return;}
+    const src=L.thumb(L.photoOf(pick));
+    const html=`<a class="hf-link" href="annonce.html?id=${encodeURIComponent(pick.id)}">
       <div class="hf-media"><img src="${esc(L.thumb(L.photoOf(pick)))}" alt="${esc(pick.type)} à ${esc(pick.ville)}"><span class="price-chip ${pick.periode} num">${L.money(pick.prix)}<small>/ ${L.periodLabel(pick.periode)}</small></span></div>
       <div class="hf-body"><b>${esc(pick.titre)}</b><span class="loc">${L.icon("pin")}${esc([pick.quartier,pick.ville].filter(Boolean).join(", "))}</span>
       <div class="hf-specs num"><span>${L.icon("bed")}${pick.chambres} ch.</span><span>${L.icon("bath")}${pick.sdb} sdb</span>${pick.surface?`<span>${L.icon("ruler")}${pick.surface} m²</span>`:""}</div>
       <span class="hf-cta">Voir l'annonce ${L.icon("arrow")}</span></div></a>`;
+    // On attend que la photo soit décodée pour tout afficher d'un coup, en fondu (pas d'apparition par morceaux)
+    const img=new Image();img.src=src;
+    const show=()=>{box.innerHTML=html;box.removeAttribute("aria-busy");void box.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.remove("is-loading")));};
+    (img.decode?img.decode():Promise.resolve()).then(show,show);
   }
   function miniMap(rows){
     const el=$("#miniMap");if(!el)return;
