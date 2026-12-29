@@ -516,6 +516,152 @@
   L.glass = glassAll;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(glassAll)); else setTimeout(glassAll);
   new MutationObserver(() => { if (document.querySelector(".seg:not([data-lg])")) glassAll(); }).observe(document.documentElement, { childList:true, subtree:true });
+
+  /* ===== Listes déroulantes sur mesure (remplacent l'affichage natif, gardent le <select> pour la logique) ===== */
+  const VAL = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+  const IDX = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "selectedIndex");
+  let openSel = null;
+  function optIcon(o) {
+    if (o.dataset.icon) return o.dataset.icon;
+    const t = o.textContent.trim();
+    const ty = L.TYPES.find(x => x.v === t || x.pl === t || x.v === o.value);
+    if (ty) return ty.icon;
+    if (/^Tout Haïti$/.test(t)) return "map";
+    if (L.VILLES.includes(t) || L.VILLES.includes(o.value)) return "pin";
+    if (/^Tous|^Toutes/.test(t)) return "home";
+    return "";
+  }
+  function enhanceSelect(sel) {
+    if (sel.dataset.lsel || sel.dataset.native !== undefined || sel.multiple) return;
+    sel.dataset.lsel = "1";
+    const minimal = !!sel.closest(".sb-field");
+    const wrap = document.createElement("div");
+    wrap.className = "lsel" + (minimal ? " lsel-min" : "");
+    if (sel.style.width) wrap.style.width = sel.style.width;
+    sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
+    sel.classList.add("lsel-native"); sel.tabIndex = -1; sel.setAttribute("aria-hidden", "true");
+    const uid = "ls" + Math.random().toString(36).slice(2, 8);
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "lsel-btn"; btn.id = sel.id ? sel.id + "-btn" : uid + "b";
+    btn.setAttribute("aria-haspopup", "listbox"); btn.setAttribute("aria-expanded", "false");
+    const lab = sel.id && document.querySelector(`label[for="${sel.id}"]`);
+    if (lab) { lab.id = lab.id || uid + "l"; btn.setAttribute("aria-labelledby", lab.id + " " + btn.id); lab.addEventListener("click", e => { e.preventDefault(); btn.focus(); open(); }); }
+    else if (sel.getAttribute("aria-label")) btn.setAttribute("aria-label", sel.getAttribute("aria-label"));
+    btn.innerHTML = `<span class="lsel-val"></span>${L.icon("chevron", "lsel-chev")}`;
+    wrap.appendChild(btn);
+    if (minimal) { const f = sel.closest(".sb-field"); f.addEventListener("click", e => { if (!btn.contains(e.target) && !(pop && pop.contains(e.target))) { e.preventDefault(); btn.focus(); open(); } }); }
+    const sync = () => { const o = sel.options[sel.selectedIndex]; btn.querySelector(".lsel-val").textContent = o ? o.textContent : ""; wrap.classList.toggle("is-set", !!(o && o.value)); };
+    Object.defineProperty(sel, "value", { configurable: true, get() { return VAL.get.call(this); }, set(v) { VAL.set.call(this, v); sync(); } });
+    Object.defineProperty(sel, "selectedIndex", { configurable: true, get() { return IDX.get.call(this); }, set(v) { IDX.set.call(this, v); sync(); } });
+    new MutationObserver(sync).observe(sel, { childList: true, subtree: true, characterData: true });
+    sel.addEventListener("change", sync); sync();
+    sel.addEventListener("invalid", () => { wrap.classList.add("is-invalid"); btn.focus(); });
+
+    let pop, list, search, active = -1, items = [], q = "";
+    function build() {
+      pop = document.createElement("div"); pop.className = "lsel-pop"; pop.id = uid + "p";
+      const many = sel.options.length > 9;
+      pop.innerHTML = (many ? `<div class="lsel-search">${L.icon("search")}<input type="text" placeholder="Rechercher…" aria-label="Filtrer la liste" autocomplete="off" spellcheck="false"></div>` : "")
+        + `<ul class="lsel-list" role="listbox" id="${uid}x" tabindex="-1"></ul>`;
+      if (lab) pop.querySelector("ul").setAttribute("aria-labelledby", lab.id);
+      document.body.appendChild(pop);
+      list = pop.querySelector("ul"); search = pop.querySelector("input");
+      if (search) {
+        search.addEventListener("input", () => { q = search.value; render(); });
+        search.addEventListener("keydown", keys);
+      }
+      list.addEventListener("keydown", keys);
+      list.addEventListener("pointermove", e => { const li = e.target.closest("li[role=option]"); if (li) setActive(items.indexOf(li), false); });
+      list.addEventListener("click", e => { const li = e.target.closest("li[role=option]"); if (li) choose(+li.dataset.i); });
+    }
+    const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    function render() {
+      const nq = norm(q.trim());
+      const opts = [...sel.options].map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden && (!nq || norm(o.textContent).includes(nq)));
+      list.innerHTML = opts.length ? opts.map(({ o, i }) => {
+        const ic = optIcon(o), on = i === sel.selectedIndex;
+        return `<li role="option" id="${uid}o${i}" data-i="${i}" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}>`
+          + (ic ? `<span class="lsel-ic">${L.icon(ic)}</span>` : "")
+          + `<span class="lsel-t">${L.esc(o.textContent)}</span>`
+          + (o.dataset.meta ? `<span class="lsel-meta num">${L.esc(o.dataset.meta)}</span>` : "")
+          + `<span class="lsel-ok">${L.icon("check")}</span></li>`;
+      }).join("") : `<li class="lsel-empty">Aucun résultat pour « ${L.esc(q)} »</li>`;
+      items = [...list.querySelectorAll("li[role=option]")];
+      const cur = items.findIndex(li => +li.dataset.i === sel.selectedIndex);
+      setActive(nq ? 0 : Math.max(cur, 0), true);
+    }
+    function setActive(i, scroll) {
+      if (!items.length) { active = -1; return; }
+      active = Math.max(0, Math.min(items.length - 1, i));
+      items.forEach((li, k) => li.classList.toggle("is-active", k === active));
+      const li = items[active]; (search || list).setAttribute("aria-activedescendant", li.id);
+      if (scroll) li.scrollIntoView({ block: "nearest" });
+    }
+    function place() {
+      const r = (minimal ? sel.closest(".sb-field") : btn).getBoundingClientRect(), mobile = innerWidth <= 640;
+      pop.classList.toggle("is-sheet", mobile);
+      if (mobile) { pop.style.cssText = ""; return; }
+      const w = Math.min(Math.max(r.width, 310), innerWidth - 16), left = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+      const below = innerHeight - r.bottom - 12, above = r.top - 12, up = below < 260 && above > below;
+      pop.style.left = left + "px"; pop.style.width = w + "px";
+      pop.style.maxHeight = Math.min(380, (up ? above : below) - 8) + "px";
+      if (up) { pop.style.top = ""; pop.style.bottom = (innerHeight - r.top + 8) + "px"; pop.classList.add("is-up"); }
+      else { pop.style.bottom = ""; pop.style.top = (r.bottom + 8) + "px"; pop.classList.remove("is-up"); }
+    }
+    function open() {
+      if (openSel && openSel !== api) openSel.close(false);
+      if (!pop) build();
+      q = ""; if (search) search.value = "";
+      render(); place(); openSel = api;
+      document.documentElement.classList.toggle("lsel-lock", innerWidth <= 640);
+      pop.classList.add("is-open"); wrap.classList.add("is-open"); btn.setAttribute("aria-expanded", "true");
+      btn.setAttribute("aria-controls", list.id);
+      requestAnimationFrame(() => { (search && innerWidth > 640 ? search : list).focus({ preventScroll: true }); items[active] && items[active].scrollIntoView({ block: "nearest" }); });
+    }
+    function close(refocus) {
+      if (!pop || !pop.classList.contains("is-open")) return;
+      pop.classList.remove("is-open"); wrap.classList.remove("is-open"); btn.setAttribute("aria-expanded", "false");
+      document.documentElement.classList.remove("lsel-lock");
+      if (openSel === api) openSel = null;
+      if (refocus !== false) btn.focus({ preventScroll: true });
+    }
+    function choose(i) {
+      const o = sel.options[i]; if (!o || o.disabled) return;
+      const changed = sel.selectedIndex !== i;
+      sel.selectedIndex = i; wrap.classList.remove("is-invalid");
+      if (changed) { sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); }
+      close();
+    }
+    let ta = "", taT;
+    function keys(e) {
+      const k = e.key;
+      if (k === "ArrowDown") { e.preventDefault(); setActive(active + 1, true); }
+      else if (k === "ArrowUp") { e.preventDefault(); setActive(active - 1, true); }
+      else if (k === "Home" && e.target === list) { e.preventDefault(); setActive(0, true); }
+      else if (k === "End" && e.target === list) { e.preventDefault(); setActive(items.length - 1, true); }
+      else if (k === "PageDown") { e.preventDefault(); setActive(active + 6, true); }
+      else if (k === "PageUp") { e.preventDefault(); setActive(active - 6, true); }
+      else if (k === "Enter" || (k === " " && e.target === list)) { e.preventDefault(); if (items[active]) choose(+items[active].dataset.i); }
+      else if (k === "Escape") { e.preventDefault(); close(); }
+      else if (k === "Tab") { close(false); }
+      else if (e.target === list && k.length === 1 && !e.ctrlKey && !e.metaKey) {
+        ta += norm(k); clearTimeout(taT); taT = setTimeout(() => ta = "", 600);
+        const j = items.findIndex(li => norm(li.textContent).startsWith(ta)); if (j >= 0) setActive(j, true);
+      }
+    }
+    btn.addEventListener("click", () => (pop && pop.classList.contains("is-open")) ? close() : open());
+    btn.addEventListener("keydown", e => {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); open(); }
+    });
+    const api = { close, place, contains: n => wrap.contains(n) || (pop && pop.contains(n)) };
+  }
+  document.addEventListener("pointerdown", e => { if (openSel && !openSel.contains(e.target)) openSel.close(false); }, true);
+  addEventListener("resize", () => openSel && openSel.place());
+  addEventListener("scroll", () => openSel && innerWidth > 640 && openSel.place(), { passive: true, capture: true });
+  function enhanceAll() { document.querySelectorAll("select").forEach(enhanceSelect); }
+  L.enhanceSelects = enhanceAll;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(enhanceAll)); else setTimeout(enhanceAll);
+  new MutationObserver(() => { if (document.querySelector("select:not([data-lsel]):not([data-native]):not([multiple])")) enhanceAll(); }).observe(document.documentElement, { childList: true, subtree: true });
   L.refreshHeader = mountChrome;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountChrome); else mountChrome();
 })();
