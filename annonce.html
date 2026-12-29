@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=18">
+<link rel="stylesheet" href="assets/css/style.css?v=21">
 </head>
 <body data-page="annonces">
 <header id="site-header"></header>
@@ -21,8 +21,8 @@
   </section>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=18"></script>
-<script src="assets/js/core.js?v=18"></script>
+<script src="assets/js/config.js?v=21"></script>
+<script src="assets/js/core.js?v=21"></script>
 <script>
 (function(){
   const L=Lakay,$=L.$,$$=L.$$,esc=L.esc;
@@ -94,7 +94,7 @@
     $("#root").innerHTML=`
       <div class="d-head">
         <div><h1>${esc(l.titre)}</h1>
-          <div class="d-sub"><span class="loc">${L.icon("pin")}${esc(where)}, Haïti</span><span class="badge badge-soft">${esc(l.type)}</span>${l.exemple?'<span class="badge badge-dark">Annonce d\'exemple</span>':""}</div></div>
+          <div class="d-sub"><span class="loc">${L.icon("pin")}${esc(where)}, Haïti</span><span class="badge badge-soft">${esc(l.type)}</span>${l.verifie?`<span class="badge badge-verif">${L.icon("shield")}Propriétaire vérifié</span>`:""}${l.exemple?'<span class="badge badge-dark">Annonce d\'exemple</span>':""}</div></div>
         <div class="d-actions"><button class="btn btn-ghost btn-sm" type="button" id="share">${L.icon("send")}<span>Partager</span></button>
           <button class="btn btn-ghost btn-sm" type="button" data-fav="${esc(l.id)}" aria-pressed="${L.favs().includes(l.id)}" id="favBig">${L.icon("heart")}<span>${L.favs().includes(l.id)?"Dans vos favoris":"Favori"}</span></button></div>
       </div>
@@ -104,21 +104,49 @@
           <ul class="facts num">${facts.map(([i,t])=>`<li>${i}${esc(t)}</li>`).join("")}</ul>
           <section class="d-block"><h2>Description</h2><p class="desc">${esc(l.description||"Le propriétaire n'a pas encore ajouté de description.")}</p></section>
           ${am.length?`<section class="d-block"><h2>Ce que propose ce logement</h2><ul class="amen">${am.map(([t,ic])=>`<li>${L.icon(ic)}${esc(t)}</li>`).join("")}</ul></section>`:""}
+          <section class="d-block"><h2>Informations pratiques</h2>
+            <dl class="practical">
+              <div><dt>${L.icon("calendar")}Disponibilité</dt><dd>${l.disponible?(l.disponible<=new Date().toISOString().slice(0,10)?"Disponible maintenant":"À partir du "+esc(L.dateFr(l.disponible))):'<span class="tbc">À confirmer avec le propriétaire</span>'}</dd></div>
+              <div><dt>${L.icon("clock")}Durée minimale</dt><dd>${l.duree_min?esc(l.duree_min):(l.periode==="nuit"?'<span class="tbc">À confirmer</span>':'<span class="tbc">À confirmer</span>')}</dd></div>
+              <div><dt>${L.icon("key")}Caution</dt><dd>${l.caution?esc(/^\d+([.,]\d+)?$/.test(String(l.caution).trim())?L.money(Number(String(l.caution).replace(",","."))):l.caution):'<span class="tbc">À confirmer</span>'}</dd></div>
+              <div><dt>${L.icon("tag")}Frais en plus du loyer</dt><dd>${l.frais?esc(l.frais):'<span class="tbc">À confirmer (électricité, eau, gardiennage…)</span>'}</dd></div>
+            </dl>
+            <p class="d-note">Faites préciser par écrit tout ce qui est « à confirmer » avant de verser un acompte. Ne payez jamais avant d'avoir visité ou fait visiter le logement par une personne de confiance.</p>
+          </section>
           <section class="d-block"><h2>Emplacement</h2><p class="d-note">${esc(where)}. La zone est indiquée de façon approximative ; le propriétaire vous donnera l'adresse exacte.</p><div class="where" id="where" role="region" aria-label="Carte du quartier"></div></section>
         </div>
         <aside class="panel contact-card" id="contact">
           <div><div class="price num">${L.money(l.prix)} <small>/ ${L.periodLabel(l.periode)}</small></div>
+            <div class="d-note num">≈ ${L.moneyAlt(l.prix)}${L.cur()==="USD"?" · taux BRH indicatif":""}</div>
             ${l.periode==="nuit"?`<div class="d-note">Soit environ ${L.money(l.prix*30)} pour 30 nuits</div>`:""}</div>
-          <div class="owner-line"><span class="avatar">${esc((l.proprietaire_nom||"P")[0].toUpperCase())}</span><div><b>${esc(l.proprietaire_nom||"Propriétaire")}</b><span>Propriétaire${l.date?" · publié le "+esc(L.dateFr(l.date)):""}</span></div></div>
+          <div class="owner-line"><span class="avatar">${esc((l.proprietaire_nom||"P")[0].toUpperCase())}</span><div><b>${esc(l.proprietaire_nom||"Propriétaire")}${l.verifie?` <span class="verif-dot" title="Identité et coordonnées vérifiées par LakayRent">${L.icon("shield")}</span>`:""}</b><span>${l.verifie?"Propriétaire vérifié":"Propriétaire"}${l.date?" · publié le "+esc(L.dateFr(l.date)):""}</span></div></div>
+          <div class="ht-clock" id="htClock"></div>
           ${wa?`<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener">${L.icon("whatsapp")}Écrire sur WhatsApp</a><div class="wa-number num">${esc(l.whatsapp)}</div>`:""}
           <div class="divider">ou</div>
           ${requestBlock(l)}
+          <button class="report-link" type="button" id="report">${L.icon("shield")}Signaler cette annonce</button>
         </aside>
       </div>
       <div class="m-bar"><div class="num"><b>${L.money(l.prix)}</b> / ${L.periodLabel(l.periode)}</div>${wa?`<a class="btn btn-wa" href="${esc(wa)}" target="_blank" rel="noopener">${L.icon("whatsapp")}WhatsApp</a>`:`<a class="btn btn-primary" href="#contact">Contacter</a>`}</div>`;
     $$(".g-cell,.g-all").forEach(b=>b.addEventListener("click",()=>lightbox(photos,+b.dataset.i)));
     $("#share").addEventListener("click",async()=>{const url=location.href;try{if(navigator.share){await navigator.share({title:l.titre,url});return;}await navigator.clipboard.writeText(url);L.toast("Lien copié");}catch(_){}});
     miniMap(l);
+    // Heure en Haïti (utile pour la diaspora avant d'appeler)
+    const clock=()=>{const o={hour:"2-digit",minute:"2-digit"};let ht="";try{ht=new Date().toLocaleTimeString("fr-FR",Object.assign({timeZone:"America/Port-au-Prince"},o));}catch(_){}
+      const me=new Date().toLocaleTimeString("fr-FR",o);const same=ht===me;
+      $("#htClock").innerHTML=ht?`${L.icon("clock")}<span>Il est <b class="num">${ht}</b> en Haïti${same?"":` · <span class="num">${me}</span> chez vous`}</span>`:"";};
+    clock();setInterval(clock,30000);
+    $("#report").addEventListener("click",()=>{
+      const m=L.modal(`<h3>Signaler cette annonce</h3><p class="d-note">Votre signalement est envoyé à l'équipe LakayRent, qui vérifie l'annonce et peut la retirer.</p>
+        <form id="repForm" class="rep">${["Arnaque ou demande de paiement suspecte","Le logement n'existe pas ou n'est plus disponible","Prix ou informations trompeurs","Photos qui ne correspondent pas","Autre problème"].map((r,i)=>`<label class="check"><input type="radio" name="motif" value="${r}"${i?"":" checked"}> ${r}</label>`).join("")}
+        <div class="field"><label for="repMsg">Précisions (facultatif)</label><textarea id="repMsg" rows="3" maxlength="600"></textarea></div>
+        <div class="field"><label for="repMail">Votre e-mail (facultatif, pour vous répondre)</label><input id="repMail" type="email" autocomplete="email"></div>
+        <button class="btn btn-primary" type="submit">Envoyer le signalement</button><div id="repOut"></div></form>`);
+      m.querySelector("#repForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.target.querySelector("button[type=submit]");b.disabled=true;
+        try{await L.api("report",{annonceId:l.id,annonceTitre:l.titre,motif:e.target.motif.value,message:m.querySelector("#repMsg").value.trim(),email:m.querySelector("#repMail").value.trim()});
+          e.target.innerHTML='<div class="notice ok"><b>Merci.</b> Votre signalement a bien été transmis à l\'équipe LakayRent.</div>';L.track&&L.track("contact",{detail:"signalement "+l.id});}
+        catch(err){b.disabled=false;m.querySelector("#repOut").innerHTML=`<div class="notice err">${esc(err.message)}</div>`;}});
+    });
     const fb=$("#favBig");fb.addEventListener("click",()=>setTimeout(()=>{fb.querySelector("span").textContent=fb.getAttribute("aria-pressed")==="true"?"Dans vos favoris":"Favori";},50));
     const f=$("#reqForm");
     if(f)f.addEventListener("submit",async e=>{

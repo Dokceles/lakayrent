@@ -13,7 +13,18 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   L.$ = $; L.$$ = $$; L.esc = esc;
   L.param = (k) => new URLSearchParams(location.search).get(k) || "";
-  L.money = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");
+  /* Devises : les prix sont saisis en dollars américains (USD) ; affichage possible en gourdes (HTG) au taux de référence BRH */
+  L.RATE = Number(CFG.HTG_RATE) || 130.78;
+  L.cur = () => { try { return localStorage.getItem("lakay_cur") === "HTG" ? "HTG" : "USD"; } catch (_) { return "USD"; } };
+  L.setCur = (c) => { try { localStorage.setItem("lakay_cur", c === "HTG" ? "HTG" : "USD"); } catch (_) {} location.reload(); };
+  L.toCur = (usd) => (L.cur() === "HTG" ? usd * L.RATE : usd);
+  L.fromCur = (v) => (L.cur() === "HTG" ? v / L.RATE : v);
+  L.money = (n, cur) => {
+    const c = cur || L.cur(); let v = Number(n) || 0;
+    if (c === "HTG") { v *= L.RATE; v = v >= 10000 ? Math.round(v / 100) * 100 : Math.round(v); } else v = Math.round(v);
+    return v.toLocaleString("fr-FR").replace(/\s/g, "\u202f") + "\u00a0" + c;
+  };
+  L.moneyAlt = (n) => L.money(n, L.cur() === "HTG" ? "USD" : "HTG");
   L.periodLabel = (p) => (p === "nuit" ? "nuit" : "mois");
   L.monthly = (l) => (l.periode === "nuit" ? l.prix * 30 : l.prix);
   L.dateFr = (d) => { try { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); } catch (_) { return d; } };
@@ -124,7 +135,11 @@
       photos: String(r.photos || "").split("|").map((s) => s.trim()).filter(Boolean),
       proprietaire_nom: r.proprietaire_nom || "", proprietaire_id: r.proprietaire_id || "",
       statut: r.statut || "active", exemple: String(r.exemple).toLowerCase() === "oui" || r.exemple === "true" || r.exemple === true,
-      date: r.date || ""
+      date: r.date || "",
+      // Champs facultatifs : affichés seulement s'ils sont remplis dans la feuille
+      verifie: String(r.verifie || "").toLowerCase() === "oui",
+      disponible: /^\d{4}-\d{2}-\d{2}/.test(String(r.disponible || "")) ? String(r.disponible).slice(0, 10) : "",
+      caution: r.caution || "", frais: r.frais || "", duree_min: r.duree_min || ""
     };
   }
   L.normalize = normalize;
@@ -234,12 +249,12 @@
   L.api = async function (action, data) {
     const s = L.session();
     if (DEMO) return demoApi(action, data || {}, s);
-    const isPublic = action === "contact";
+    const isPublic = action === "contact" || action === "report";
     if (isPublic) {
       const r = await fetch(CFG.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action }, data || {})) });
       const out = await r.json().catch(() => ({ ok: false, error: "Réponse illisible du serveur." }));
       if (!out.ok) throw new Error(out.error || "Erreur inconnue.");
-      L.track("contact");
+      if (action === "contact") L.track("contact");
       return out;
     }
     if (!s) throw Object.assign(new Error("Connectez-vous pour continuer."), { code: "auth" });
@@ -305,6 +320,7 @@
         return { ok: true, received: all.filter((r) => r.proprietaire_id === s.id), sent: all.filter((r) => r.locataire_id === s.id) };
       }
       case "contact": { const m = store.get("demo_messages", []); m.push(Object.assign({ date: now }, d)); store.set("demo_messages", m); return { ok: true }; }
+      case "report": { const m = store.get("demo_reports", []); m.push(Object.assign({ date: now }, d)); store.set("demo_reports", m); return { ok: true }; }
       default: throw new Error("Action inconnue : " + action);
     }
   }
@@ -407,7 +423,7 @@
     return `<article class="card">
       <div class="card-media">
         <img src="${esc(L.thumb(L.photoOf(l)))}" alt="${esc(l.type)} à ${esc(l.ville)}" loading="lazy" decoding="async">${second}
-        ${l.exemple ? '<div class="card-badges"><span class="badge badge-dark">Exemple</span></div>' : ""}
+        ${l.exemple || l.verifie ? `<div class="card-badges">${l.verifie ? `<span class="badge badge-verif">${L.icon("shield")}Propriétaire vérifié</span>` : ""}${l.exemple ? '<span class="badge badge-dark">Exemple</span>' : ""}</div>` : ""}
         <button class="fav" type="button" data-fav="${esc(l.id)}" aria-pressed="${favOn}" aria-label="Ajouter « ${esc(l.titre)} » aux favoris">${L.icon("heart")}</button>
         <span class="price-chip ${l.periode} num">${L.money(l.prix)}<small>/ ${L.periodLabel(l.periode)}</small></span>
         ${opt.rank ? `<span class="badge badge-sun rank num" title="Rang parmi les loyers les plus bas">N° ${opt.rank}</span>` : ""}
@@ -415,6 +431,7 @@
       <div class="card-body">
         <h3 class="card-title"><a href="${url}">${esc(l.titre)}</a></h3>
         <div class="loc">${L.icon("pin")}${esc(where)}</div>
+        ${l.disponible ? `<div class="avail ${l.disponible <= new Date().toISOString().slice(0, 10) ? "now" : ""}">${l.disponible <= new Date().toISOString().slice(0, 10) ? "Disponible maintenant" : "Disponible dès le " + esc(L.dateFr(l.disponible))}</div>` : ""}
         <div class="specs num">
           ${l.type === "Terrain" ? `<span>${L.icon("trees")}Terrain</span>` : `<span>${L.icon("bed")}${l.chambres} ch.</span><span>${L.icon("bath")}${l.sdb} sdb</span>`}
           ${l.surface ? `<span>${L.icon("ruler")}${l.surface} m²</span>` : ""}
@@ -424,6 +441,7 @@
   };
 
   /* ================= en-tête & pied de page ================= */
+  function curSwitch() { const c = L.cur(); return ["USD", "HTG"].map((x) => `<button type="button" data-cur="${x}" aria-pressed="${c === x}">${x}</button>`).join(""); }
   function header() {
     const page = document.body.dataset.page || "";
     const s = L.session();
@@ -434,23 +452,26 @@
     return `<div class="container"><div class="header-bar">
       <a class="logo" href="index.html" aria-label="LakayRent, accueil">${L.logoMark}<span><span class="logo-name">Lakay<span>Rent</span></span><span class="logo-tag">Louez malin, vivez mieux</span></span></a>
       <nav class="main-nav" id="mainNav" aria-label="Navigation principale">
-        <a class="nav-link" href="index.html"${cur("home")}>${L.icon("home")}Accueil</a>
         <div class="dropdown" id="ddMaisons">
-          <button class="nav-link" type="button" aria-expanded="false"${cur("annonces")}>${L.icon("house")}Maisons ${L.icon("chevron")}</button>
+          <button class="nav-link" type="button" aria-expanded="false"${cur("annonces")}>${L.icon("search")}<span class="lbl-long">Explorer les logements</span><span class="lbl-short">Explorer</span> ${L.icon("chevron")}</button>
           <div class="dropdown-menu">
             <a href="annonces.html">${L.icon("search")}Toutes les annonces</a>
+            <a href="annonces.html?periode=mois">${L.icon("calendar")}Location au mois</a>
+            <a href="annonces.html?periode=nuit">${L.icon("clock")}Location à la nuit</a>
             ${L.TYPES.map((t) => `<a href="annonces.html?type=${encodeURIComponent(t.v)}">${L.icon(t.icon)}${t.pl}</a>`).join("")}
           </div>
         </div>
-        <a class="nav-link" href="a-propos.html"${cur("apropos")}>${L.icon("info")}À propos</a>
         <a class="nav-link" href="carte.html"${cur("carte")}>${L.icon("map")}Carte des prix</a>
-        <a class="nav-link" href="a-propos.html#contact">${L.icon("mail")}Contact</a>
+        <a class="nav-link" href="index.html#comment">${L.icon("help")}Comment ça marche</a>
+        <a class="nav-link" href="a-propos.html"${cur("apropos")}>${L.icon("info")}À propos</a>
         <a class="nav-link mobile-only" href="espace.html#favoris">${L.icon("heart")}Mes favoris</a>
-        <a class="nav-link mobile-only" href="${s ? "espace.html" : "connexion.html?role=proprietaire"}">${L.icon("key")}Espace Propriétaire</a>
+        <a class="nav-link mobile-only" href="a-propos.html#contact">${L.icon("mail")}Contact</a>
+        <div class="nav-cur mobile-only" role="group" aria-label="Devise d'affichage">${curSwitch()}</div>
       </nav>
       <div class="header-actions">
+        <div class="cur-switch hide-sm" role="group" aria-label="Devise d'affichage">${curSwitch()}</div>
         <a class="icon-btn hide-sm" href="espace.html#favoris" aria-label="Mes favoris">${L.icon("heart")}</a>
-        <a class="btn btn-outline hide-sm" href="${s ? "espace.html" : "connexion.html?role=proprietaire"}">${L.icon("user")}Espace Propriétaire</a>
+        <a class="btn btn-sun btn-post" href="${s ? "espace.html#publier" : "connexion.html?role=proprietaire"}">${L.icon("plus")}<span class="lbl-long">Déposer une annonce</span><span class="lbl-short">Publier</span></a>
         ${userBlock}
         <button class="icon-btn burger" type="button" id="burger" aria-label="Ouvrir le menu" aria-expanded="false">${L.icon("menu")}</button>
       </div>
@@ -481,6 +502,7 @@
       b.addEventListener("click", (e) => { e.stopPropagation(); const o = dd.classList.toggle("open"); b.setAttribute("aria-expanded", o); });
       document.addEventListener("click", () => { dd.classList.remove("open"); b.setAttribute("aria-expanded", "false"); });
     }
+    $$("[data-cur]").forEach((b) => b.addEventListener("click", () => { if (b.dataset.cur !== L.cur()) L.setCur(b.dataset.cur); }));
     const burger = $("#burger");
     if (burger) burger.addEventListener("click", () => { const o = $("#mainNav").classList.toggle("open"); burger.setAttribute("aria-expanded", o); });
   }
@@ -686,6 +708,136 @@
     box.addEventListener("pointerdown", e => { if (e.target.closest(sel)) lens.classList.add("press"); });
     ["pointerup", "pointercancel", "pointerleave"].forEach(t => box.addEventListener(t, () => lens.classList.remove("press")));
     addEventListener("resize", () => cur && to(cur));
+  };
+
+  /* ===== Panneaux ancrés (autocomplétion, budget) ===== */
+  function anchorPop(pop, el, minW) {
+    const r = el.getBoundingClientRect();
+    const w = Math.min(Math.max(r.width, minW || 300), innerWidth - 16), left = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+    const below = innerHeight - r.bottom - 12, above = r.top - 12, up = below < 240 && above > below;
+    pop.style.left = left + "px"; pop.style.width = w + "px"; pop.style.maxHeight = Math.min(420, (up ? above : below) - 8) + "px";
+    if (up) { pop.style.top = ""; pop.style.bottom = (innerHeight - r.top + 8) + "px"; pop.classList.add("is-up"); }
+    else { pop.style.bottom = ""; pop.style.top = (r.bottom + 8) + "px"; pop.classList.remove("is-up"); }
+  }
+  const fold = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const hiMatch = (t, q) => { if (!q) return esc(t); const i = fold(t).indexOf(fold(q)); return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length)); };
+
+  /* Localisation : villes, communes et quartiers, avec autocomplétion */
+  L.placePicker = function (input, opt) {
+    opt = opt || {};
+    const anchor = input.closest(".sb-field") || input;
+    let cities = L.VILLES.map((v) => ({ kind: "ville", label: v, ville: v, n: 0 })), hoods = [], state = {}, items = [], active = -1;
+    const pop = document.createElement("div"); pop.className = "lsel-pop ac-pop"; const lid = "ac" + Math.random().toString(36).slice(2, 7);
+    pop.innerHTML = `<ul class="lsel-list" role="listbox" id="${lid}"></ul>`; document.body.appendChild(pop);
+    const list = pop.firstChild;
+    input.setAttribute("role", "combobox"); input.setAttribute("aria-autocomplete", "list"); input.setAttribute("aria-expanded", "false"); input.setAttribute("aria-controls", lid);
+    function setData(listings) {
+      const cnt = {}, hq = {};
+      listings.forEach((l) => { cnt[l.ville] = (cnt[l.ville] || 0) + 1; if (l.quartier && fold(l.quartier) !== fold(l.ville)) { const k = l.quartier + "|" + l.ville; hq[k] = (hq[k] || 0) + 1; } });
+      const vs = Array.from(new Set(L.VILLES.concat(Object.keys(cnt))));
+      cities = vs.map((v) => ({ kind: "ville", label: v, ville: v, n: cnt[v] || 0 }));
+      hoods = Object.keys(hq).map((k) => { const [q, v] = k.split("|"); return { kind: "quartier", label: q, ville: v, n: hq[k] }; });
+      if (opt.initial) set(opt.initial);
+    }
+    function set(v) { state = v || {}; input.value = state.ville || state.q || ""; }
+    function rows() {
+      const q = input.value.trim(), fq = fold(q);
+      if (!fq) return [{ kind: "all", label: "Tout Haïti", n: cities.reduce((a, c) => a + c.n, 0) }].concat(cities.slice().sort((a, b) => b.n - a.n).slice(0, 6));
+      const m = (x) => fold(x.label).includes(fq), starts = (x) => fold(x.label).startsWith(fq) ? 0 : 1;
+      const c = cities.filter(m).sort((a, b) => starts(a) - starts(b) || b.n - a.n).slice(0, 5);
+      const h = hoods.filter((x) => m(x) || fold(x.ville).includes(fq)).sort((a, b) => starts(a) - starts(b) || b.n - a.n).slice(0, 6);
+      return c.concat(h).concat([{ kind: "text", label: q }]);
+    }
+    function render() {
+      const q = input.value.trim(); items = rows();
+      list.innerHTML = items.map((it, i) => {
+        const ic = it.kind === "all" ? "map" : it.kind === "text" ? "search" : it.kind === "quartier" ? "home" : "pin";
+        const sub = it.kind === "quartier" ? `Quartier · ${esc(it.ville)}` : it.kind === "ville" ? "Ville / commune" : it.kind === "text" ? "Rechercher ce mot dans les annonces" : "Toutes les villes";
+        const title = it.kind === "text" ? `Rechercher « ${esc(it.label)} »` : hiMatch(it.label, it.kind === "all" ? "" : q);
+        return `<li role="option" id="${lid}o${i}" data-i="${i}" aria-selected="false"><span class="lsel-ic">${L.icon(ic)}</span><span class="lsel-t"><span class="ac-t">${title}</span><small class="ac-s">${sub}</small></span>${it.n ? `<span class="lsel-meta num">${it.n}</span>` : ""}</li>`;
+      }).join("");
+      setActive(q ? 0 : -1);
+    }
+    function setActive(i) {
+      const lis = [...list.children]; active = lis.length ? Math.max(-1, Math.min(lis.length - 1, i)) : -1;
+      lis.forEach((li, k) => li.classList.toggle("is-active", k === active));
+      if (active >= 0) { input.setAttribute("aria-activedescendant", lis[active].id); lis[active].scrollIntoView({ block: "nearest" }); } else input.removeAttribute("aria-activedescendant");
+    }
+    function open() { render(); anchorPop(pop, anchor, 320); pop.classList.add("is-open"); input.setAttribute("aria-expanded", "true"); anchor.classList.add("is-open"); }
+    function close() { pop.classList.remove("is-open"); input.setAttribute("aria-expanded", "false"); anchor.classList.remove("is-open"); }
+    function pick(i) {
+      const it = items[i]; if (!it) return;
+      if (it.kind === "all") set({}); else if (it.kind === "ville") set({ ville: it.ville }); else if (it.kind === "quartier") { state = { q: it.label, ville: it.ville }; input.value = it.label + ", " + it.ville; } else set({ q: it.label });
+      close(); input.dispatchEvent(new CustomEvent("place", { bubbles: true, detail: get() }));
+    }
+    function get() {
+      const v = input.value.trim();
+      if (!v) return {};
+      if (state.ville && !state.q && fold(v) === fold(state.ville)) return { ville: state.ville };
+      if (state.q && state.ville && fold(v) === fold(state.q + ", " + state.ville)) return { ville: state.ville, q: state.q };
+      const c = cities.find((x) => fold(x.label) === fold(v)); if (c) return { ville: c.ville };
+      return { q: v };
+    }
+    input.addEventListener("focus", open);
+    input.addEventListener("click", () => { if (!pop.classList.contains("is-open")) open(); });
+    input.addEventListener("input", () => { state = {}; open(); });
+    input.addEventListener("keydown", (e) => {
+      const isOpen = pop.classList.contains("is-open");
+      if (e.key === "ArrowDown") { e.preventDefault(); isOpen ? setActive(active + 1) : open(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active - 1); }
+      else if (e.key === "Enter" && isOpen && active >= 0) { e.preventDefault(); pick(active); }
+      else if (e.key === "Escape") { close(); }
+      else if (e.key === "Tab") close();
+    });
+    list.addEventListener("pointerdown", (e) => e.preventDefault());
+    list.addEventListener("click", (e) => { const li = e.target.closest("li[role=option]"); if (li) pick(+li.dataset.i); });
+    list.addEventListener("pointermove", (e) => { const li = e.target.closest("li[role=option]"); if (li) setActive(+li.dataset.i); });
+    document.addEventListener("pointerdown", (e) => { if (!anchor.contains(e.target) && !pop.contains(e.target)) close(); }, true);
+    addEventListener("resize", () => pop.classList.contains("is-open") && anchorPop(pop, anchor, 320));
+    addEventListener("scroll", () => pop.classList.contains("is-open") && anchorPop(pop, anchor, 320), { passive: true, capture: true });
+    if (opt.initial) set(opt.initial);
+    return { get, set, setData, close };
+  };
+
+  /* Budget : minimum et maximum, saisis dans la devise affichée, gardés en USD */
+  L.budgetPicker = function (btn, valEl, opt) {
+    opt = opt || {};
+    let min = Number(opt.min) || 0, max = Number(opt.max) || 0;
+    const anchor = btn.closest(".sb-field") || btn, c = L.cur();
+    const presets = [[0, 250], [250, 500], [500, 1000], [1000, 2500], [2500, 0]];
+    const pop = document.createElement("div"); pop.className = "lsel-pop bud-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Budget");
+    const fmtIn = (usd) => usd ? String(Math.round(L.toCur(usd))) : "";
+    pop.innerHTML = `<div class="bud">
+      <div class="bud-row"><label>Minimum<span class="bud-in"><input type="number" min="0" inputmode="numeric" placeholder="0" id="budMin"><em>${c}</em></span></label>
+      <span class="bud-dash" aria-hidden="true">–</span>
+      <label>Maximum<span class="bud-in"><input type="number" min="0" inputmode="numeric" placeholder="Sans limite" id="budMax"><em>${c}</em></span></label></div>
+      <div class="bud-chips" role="group" aria-label="Fourchettes rapides">${presets.map(([a, b], i) => `<button type="button" data-p="${i}">${b ? (a ? L.money(a) + " – " + L.money(b) : "Jusqu'à " + L.money(b)) : "Plus de " + L.money(a)}</button>`).join("")}</div>
+      <p class="bud-note">Comparé au prix affiché de chaque annonce (par mois ou par nuit).${c === "HTG" ? ` Taux indicatif : 1 USD = ${L.RATE.toLocaleString("fr-FR")} HTG (BRH).` : ""}</p>
+      <div class="bud-act"><button type="button" class="btn btn-ghost btn-sm" data-act="clear">Effacer</button><button type="button" class="btn btn-primary btn-sm" data-act="ok">Valider</button></div></div>`;
+    document.body.appendChild(pop);
+    const iMin = pop.querySelector("#budMin"), iMax = pop.querySelector("#budMax");
+    iMin.removeAttribute("id"); iMax.removeAttribute("id");
+    function label() {
+      if (!min && !max) return "Aucune limite";
+      if (min && max) return L.money(min) + " – " + L.money(max);
+      return max ? "Jusqu'à " + L.money(max) : "Dès " + L.money(min);
+    }
+    function show() { valEl.textContent = label(); anchor.classList.toggle("is-set", !!(min || max)); [...pop.querySelectorAll("[data-p]")].forEach((b) => { const [a, z] = presets[+b.dataset.p]; b.setAttribute("aria-pressed", a === min && z === max); }); }
+    function read() { min = Math.round(L.fromCur(Number(iMin.value) || 0)); max = Math.round(L.fromCur(Number(iMax.value) || 0)); if (min && max && min > max) [min, max] = [max, min]; }
+    function open() { iMin.value = fmtIn(min); iMax.value = fmtIn(max); show(); anchorPop(pop, anchor, 340); pop.classList.add("is-open"); btn.setAttribute("aria-expanded", "true"); anchor.classList.add("is-open"); setTimeout(() => (innerWidth > 640 ? iMax : btn).focus({ preventScroll: true }), 30); }
+    function close(apply) { if (!pop.classList.contains("is-open")) return; if (apply) { read(); show(); btn.dispatchEvent(new CustomEvent("budget", { bubbles: true, detail: { min, max } })); } pop.classList.remove("is-open"); btn.setAttribute("aria-expanded", "false"); anchor.classList.remove("is-open"); }
+    btn.addEventListener("click", () => (pop.classList.contains("is-open") ? close(true) : open()));
+    pop.addEventListener("click", (e) => {
+      const p = e.target.closest("[data-p]"), a = e.target.closest("[data-act]");
+      if (p) { [min, max] = presets[+p.dataset.p]; iMin.value = fmtIn(min); iMax.value = fmtIn(max); show(); close(true); btn.focus(); }
+      if (a) { if (a.dataset.act === "clear") { iMin.value = iMax.value = ""; } close(true); btn.focus(); }
+    });
+    pop.addEventListener("keydown", (e) => { if (e.key === "Escape") { close(false); btn.focus(); } if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); close(true); btn.focus(); } });
+    document.addEventListener("pointerdown", (e) => { if (!anchor.contains(e.target) && !pop.contains(e.target)) close(true); }, true);
+    addEventListener("resize", () => pop.classList.contains("is-open") && anchorPop(pop, anchor, 340));
+    addEventListener("scroll", () => pop.classList.contains("is-open") && anchorPop(pop, anchor, 340), { passive: true, capture: true });
+    show();
+    return { get: () => ({ min, max }), set: (a, b) => { min = Number(a) || 0; max = Number(b) || 0; show(); } };
   };
   L.refreshHeader = mountChrome;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountChrome); else mountChrome();

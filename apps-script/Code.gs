@@ -23,11 +23,12 @@ const MAX_PHOTOS = 6;
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 
 const SHEETS = {
-  Annonces: ["id", "titre", "type", "ville", "quartier", "prix", "periode", "chambres", "sdb", "surface", "voyageurs", "description", "whatsapp", "photos", "proprietaire_nom", "proprietaire_id", "statut", "exemple", "date", "proprietaire_email"],
+  Annonces: ["id", "titre", "type", "ville", "quartier", "prix", "periode", "chambres", "sdb", "surface", "voyageurs", "description", "whatsapp", "photos", "proprietaire_nom", "proprietaire_id", "statut", "exemple", "date", "proprietaire_email", "disponible", "duree_min", "caution", "frais", "verifie"],
   Utilisateurs: ["id", "email", "nom", "photo", "role", "date", "derniere_connexion"],
   Favoris: ["user_id", "annonce_id", "date"],
   Demandes: ["id", "annonce_id", "annonce_titre", "proprietaire_id", "locataire_id", "locataire_nom", "locataire_email", "telephone", "date_souhaitee", "message", "date", "statut"],
   Messages: ["date", "nom", "email", "message"],
+  Signalements: ["date", "annonce_id", "annonce_titre", "motif", "message", "email", "statut"],
   Visites: ["date", "visiteur", "session", "type", "page", "annonce_id", "source", "appareil", "fuseau", "langue", "detail"]
 };
 const HIT_TYPES = ["pageview", "whatsapp", "recherche", "favori", "demande", "publication", "connexion", "contact", "erreur"];
@@ -84,6 +85,7 @@ function doPost(e) {
   try {
     if (action === "hit") return json_(hit_(body));
     if (action === "contact") return json_(contact_(body));
+    if (action === "report") return json_(report_(body));
     const user = verify_(body.idToken);
     const handlers = {
       login: login_, setRole: setRole_, createListing: createListing_, updateListing: updateListing_,
@@ -165,7 +167,9 @@ function createListing_(u, b) {
     prix: prix, periode: l.periode === "nuit" ? "nuit" : "mois",
     chambres: num_(l.chambres, 0, 50), sdb: num_(l.sdb, 0, 50), surface: num_(l.surface, 0, 1000000), voyageurs: num_(l.voyageurs, 0, 100),
     description: clean_(l.description, 1500), whatsapp: whatsapp, photos: photos.join("|"),
-    proprietaire_nom: u.name, proprietaire_id: u.id, statut: "active", exemple: "", date: new Date().toISOString(), proprietaire_email: u.email
+    proprietaire_nom: u.name, proprietaire_id: u.id, statut: "active", exemple: "", date: new Date().toISOString(), proprietaire_email: u.email,
+    disponible: /^\d{4}-\d{2}-\d{2}$/.test(String(l.disponible || "")) ? l.disponible : "", duree_min: clean_(l.duree_min, 40), caution: clean_(l.caution, 40), frais: clean_(l.frais, 120),
+    verifie: "" // « oui » se met à la main dans la feuille, après vérification de l'identité du propriétaire
   };
   withLock_(function () { appendObj_(sheet_("Annonces"), row); });
   return { ok: true, id: row.id };
@@ -302,9 +306,37 @@ function savePhoto_(dataUrl, name) {
 
 /* ======================= outils feuille ======================= */
 function sheet_(name) {
-  const sh = ss_().getSheetByName(name);
+  const ss = ss_();
+  let sh = ss.getSheetByName(name);
+  if (!sh && name === "Signalements") { sh = ss.insertSheet(name); sh.appendRow(SHEETS[name]); sh.setFrozenRows(1); }
   if (!sh) throw new Error("Onglet « " + name + " » manquant : exécutez setup().");
+  ensureCols_(sh, SHEETS[name] || []);
   return sh;
+}
+// Ajoute en fin de ligne d'en-tête les colonnes nouvelles (sans toucher aux données existantes)
+function ensureCols_(sh, cols) {
+  const key = "cols_" + sh.getName() + "_" + cols.length;
+  const cache = CacheService.getScriptCache();
+  if (cache.get(key)) return;
+  const last = Math.max(sh.getLastColumn(), 1);
+  const head = sh.getRange(1, 1, 1, last).getValues()[0].map(String);
+  const missing = cols.filter(function (c) { return head.indexOf(c) < 0; });
+  if (missing.length) {
+    sh.getRange(1, last + 1, 1, missing.length).setValues([missing]).setFontWeight("bold");
+    sh.getRange(1, last + 1, sh.getMaxRows(), missing.length).setNumberFormat("@");
+  }
+  cache.put(key, "1", 21600);
+}
+
+/* Signalement d'une annonce (public, sans connexion) */
+function report_(b) {
+  const id = clean_(b.annonceId, 40), motif = clean_(b.motif, 120);
+  if (!id || !motif) throw new Error("Signalement incomplet.");
+  const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(b.email || "")) ? clean_(b.email, 120) : "";
+  const r = { date: new Date().toISOString(), annonce_id: id, annonce_titre: clean_(b.annonceTitre, 120), motif: motif, message: clean_(b.message, 600), email: email, statut: "a_traiter" };
+  withLock_(function () { appendObj_(sheet_("Signalements"), r); });
+  try { MailApp.sendEmail(ADMIN_EMAIL, "LakayRent — annonce signalée : " + r.annonce_titre, "Motif : " + motif + "\nAnnonce : " + id + "\n\n" + r.message + (email ? "\n\nContact : " + email : "")); } catch (err) {}
+  return { ok: true };
 }
 function readAll_(name) {
   const values = sheet_(name).getDataRange().getDisplayValues();

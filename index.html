@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=18">
+<link rel="stylesheet" href="assets/css/style.css?v=21">
 </head>
 <body data-page="home">
 <header id="site-header"></header>
@@ -20,16 +20,18 @@
       <div class="hero-copy">
         <h1>Trouvez la maison idéale <em>en Haïti</em></h1>
         <p class="lead">Louez facilement des maisons, appartements et villas en Haïti, depuis le monde entier, du moins cher au plus cher.</p>
+      </div>
+      <aside class="hero-feature" id="heroFeature" aria-label="Annonce à découvrir"></aside>
+      <div class="hero-search">
         <form class="searchbar" id="search" action="annonces.html" role="search">
-          <div class="sb-field"><span class="sb-ico" id="icoLieu"></span><div class="sb-in"><label for="sVille">Lieu</label><select id="sVille" name="ville"><option value="">Tout Haïti</option></select></div></div>
-          <div class="sb-field"><span class="sb-ico" id="icoType"></span><div class="sb-in"><label for="sType">Type de bien</label><select id="sType" name="type"><option value="">Tous les biens</option></select></div></div>
-          <div class="sb-field"><span class="sb-ico" id="icoPrix"></span><div class="sb-in"><label for="sMax">Prix maximum</label><select id="sMax" name="max">
-            <option value="">Aucune limite</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option><option value="1000">$1,000</option><option value="2500">$2,500</option></select></div></div>
+          <div class="sb-field sb-where"><span class="sb-ico" id="icoLieu"></span><div class="sb-in"><label for="sQ">Localisation</label><input id="sQ" name="q" type="text" placeholder="Ville, commune ou quartier" autocomplete="off" spellcheck="false"></div></div>
+          <div class="sb-field"><span class="sb-ico" id="icoType"></span><div class="sb-in"><label for="sType">Type de logement</label><select id="sType" name="type"><option value="">Tous les biens</option></select></div></div>
+          <div class="sb-field" id="budgetField"><span class="sb-ico" id="icoPrix"></span><div class="sb-in"><span class="sb-lbl" id="budgetLbl">Budget</span><button type="button" class="sb-budget" id="budgetBtn" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="budgetLbl budgetBtn"><span id="budgetVal">Aucune limite</span></button></div></div>
+          <div class="sb-field"><span class="sb-ico" id="icoCh"></span><div class="sb-in"><label for="sCh">Chambres</label><select id="sCh" name="ch"><option value="0">Peu importe</option><option value="1">1 et plus</option><option value="2">2 et plus</option><option value="3">3 et plus</option><option value="4">4 et plus</option></select></div></div>
           <button class="btn btn-primary" type="submit" id="sGo">Rechercher</button>
         </form>
         <p class="hero-facts num" id="heroFacts" aria-live="polite">&nbsp;</p>
       </div>
-      <aside class="hero-feature" id="heroFeature" aria-label="Annonce à découvrir"></aside>
     </div>
   </section>
 
@@ -56,6 +58,22 @@
       <div class="grid four" id="featured" aria-live="polite">
         <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
       </div>
+    </div>
+  </section>
+
+  <section class="section trust" aria-labelledby="trustT">
+    <div class="container trust-inner">
+      <div class="trust-copy">
+        <h2 class="section-title" id="trustT">Louer en confiance, même à distance</h2>
+        <p>Que vous soyez à Port-au-Prince, à Montréal ou à Paris, vous savez qui publie, ce que vous payez et comment joindre le propriétaire.</p>
+        <div class="trust-tip"><b>Notre règle d'or :</b> ne versez jamais d'acompte avant d'avoir visité le logement, ou de l'avoir fait visiter par une personne de confiance.</div>
+      </div>
+      <ol class="trust-list">
+        <li><span class="t-ic" data-ic="shield"></span><div><h3>Propriétaires identifiés</h3><p>Chaque propriétaire publie avec son compte Google. Le badge <b>Propriétaire vérifié</b> n'apparaît que lorsque LakayRent a contrôlé son identité et ses coordonnées.</p></div></li>
+        <li><span class="t-ic" data-ic="eye"></span><div><h3>Annonces contrôlées</h3><p>Un bouton <b>Signaler</b> sur chaque annonce. L'équipe examine chaque signalement et retire les annonces suspectes.</p></div></li>
+        <li><span class="t-ic" data-ic="whatsapp"></span><div><h3>Contact direct</h3><p>WhatsApp ou demande de visite, sans intermédiaire. L'heure d'Haïti est affichée pour appeler au bon moment.</p></div></li>
+        <li><span class="t-ic" data-ic="tag"></span><div><h3>Prix transparents</h3><p>Loyer en USD ou en gourdes, caution, frais en plus et durée minimale réunis sur chaque fiche.</p></div></li>
+      </ol>
     </div>
   </section>
 
@@ -114,7 +132,7 @@
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" id="comment" style="scroll-margin-top:110px">
     <div class="container">
       <div class="section-head">
         <h2 class="section-title">Comment ça marche</h2>
@@ -145,22 +163,29 @@
 </main>
 
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=18"></script>
-<script src="assets/js/core.js?v=18"></script>
+<script src="assets/js/config.js?v=21"></script>
+<script src="assets/js/core.js?v=21"></script>
 <script>
 (function(){
   const L=Lakay,$=L.$,$$=L.$$,esc=L.esc;
-  $("#icoLieu").innerHTML=L.icon("pin");$("#icoType").innerHTML=L.icon("house");$("#icoPrix").innerHTML=L.icon("tag");
+  $("#icoLieu").innerHTML=L.icon("pin");$("#icoType").innerHTML=L.icon("house");$("#icoPrix").innerHTML=L.icon("tag");$("#icoCh").innerHTML=L.icon("bed");
   $("#sGo").insertAdjacentHTML("afterbegin",L.icon("search"));
+  $$(".t-ic").forEach(e=>e.innerHTML=L.icon(e.dataset.ic));
   ["#arr1","#arr2","#arr3","#arr4"].forEach(id=>{const e=$(id);if(e)e.outerHTML=L.icon("arrow");});
   $("#mapBtn").insertAdjacentHTML("afterbegin",L.icon("map"));
   $("#obI1").outerHTML=L.icon("image");$("#obI2").outerHTML=L.icon("shield");$("#obI3").outerHTML=L.icon("whatsapp");
-  $("#sVille").insertAdjacentHTML("beforeend",L.VILLES.map(v=>`<option>${esc(v)}</option>`).join(""));
   $("#sType").insertAdjacentHTML("beforeend",L.TYPES.map(t=>`<option value="${esc(t.v)}">${esc(t.pl)}</option>`).join(""));
+  const budget=L.budgetPicker($("#budgetBtn"),$("#budgetVal"));
+  const where=L.placePicker($("#sQ"));
+  $(".sb-where").addEventListener("click",e=>{if(e.target!==$("#sQ"))$("#sQ").focus();});
+  $("#budgetField").addEventListener("click",e=>{if(!e.target.closest("#budgetBtn"))$("#budgetBtn").click();});
   $("#search").addEventListener("submit",e=>{
-    e.preventDefault();const p=new URLSearchParams();
-    if($("#sVille").value)p.set("ville",$("#sVille").value);if($("#sType").value)p.set("type",$("#sType").value);if($("#sMax").value)p.set("max",$("#sMax").value);
-    L.track("recherche",{detail:[$("#sVille").value||"Tout Haïti",$("#sType").value||"tous types",$("#sMax").value?("max "+$("#sMax").value):""].filter(Boolean).join(" · ")});
+    e.preventDefault();const p=new URLSearchParams();const w=where.get(),b=budget.get();
+    if(w.ville)p.set("ville",w.ville);if(w.q)p.set("q",w.q);
+    if($("#sType").value)p.set("type",$("#sType").value);
+    if(b.min)p.set("min",b.min);if(b.max)p.set("max",b.max);
+    if($("#sCh").value!=="0")p.set("ch",$("#sCh").value);
+    L.track("recherche",{detail:[w.ville||w.q||"Tout Haïti",$("#sType").value||"tous types",b.max?("max "+b.max):""].filter(Boolean).join(" · ")});
     location.href="annonces.html"+(p.toString()?"?"+p:"");
   });
   // Onglets « Comment ça marche »
@@ -207,7 +232,7 @@
     try{
       const list=await L.getListings();
       const cnt=(k,v)=>list.filter(l=>l[k]===v).length;
-      [...$("#sVille").options].forEach(o=>{if(o.value)o.dataset.meta=cnt("ville",o.value);else o.dataset.meta=list.length;});
+      where.setData(list);
       [...$("#sType").options].forEach(o=>{if(o.value)o.dataset.meta=cnt("type",o.value);else o.dataset.meta=list.length;});
       const villes=new Set(list.map(l=>l.ville)).size;
       const minN=Math.min(...list.filter(l=>l.periode==="nuit").map(l=>l.prix)),minM=Math.min(...list.filter(l=>l.periode==="mois").map(l=>l.prix));

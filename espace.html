@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=18">
+<link rel="stylesheet" href="assets/css/style.css?v=21">
 </head>
 <body data-page="espace">
 <header id="site-header"></header>
@@ -24,8 +24,8 @@
   </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=18"></script>
-<script src="assets/js/core.js?v=18"></script>
+<script src="assets/js/config.js?v=21"></script>
+<script src="assets/js/core.js?v=21"></script>
 <script>
 (function(){
   const L=Lakay,$=L.$,$$=L.$$,esc=L.esc;
@@ -94,6 +94,11 @@
       <div class="field s2"><label for="pSurf">Surface (m²)</label><input id="pSurf" type="number" min="0" max="100000" placeholder="Ex. 180"></div>
       <div class="field s3"><label for="pPers">Personnes maximum</label><input id="pPers" type="number" min="0" max="50" value="4"></div>
       <div class="field s3"><label for="pWa">Numéro WhatsApp *</label><input id="pWa" maxlength="30" required placeholder="+509 3XXX-XXXX"><span class="hint">Affiché sur l'annonce pour que les locataires vous écrivent.</span></div>
+      <div class="field s6 sub-h"><h3>Conditions de location</h3><p class="hint">Facultatif, mais les locataires (surtout à l'étranger) contactent d'abord les annonces les plus claires.</p></div>
+      <div class="field s2"><label for="pDispo">Disponible à partir du</label><input id="pDispo" type="date"></div>
+      <div class="field s2"><label for="pDuree">Durée minimale</label><input id="pDuree" maxlength="40" placeholder="Ex. 6 mois, 2 nuits"></div>
+      <div class="field s2"><label for="pCaution">Caution (USD)</label><input id="pCaution" maxlength="40" placeholder="Ex. 600 ou « 1 mois de loyer »"></div>
+      <div class="field s6"><label for="pFrais">Frais en plus du loyer</label><input id="pFrais" maxlength="120" placeholder="Ex. Électricité EDH et diesel à part, eau comprise"></div>
       <div class="field s6"><label for="pDesc">Description</label><textarea id="pDesc" maxlength="1500" placeholder="Pièces, équipements (génératrice, inverter, citerne, Wi-Fi), sécurité, accès, conditions (caution, durée minimale)…"></textarea></div>
       <div class="field s6"><span class="label">Photos (jusqu'à 6)</span>
         <label class="photo-drop" for="pPhotos">${L.icon("image")}<div><b>Ajouter des photos</b> · JPG ou PNG, la première sera la photo principale</div></label>
@@ -113,7 +118,7 @@
     });
     $("#pub").addEventListener("submit",async e=>{
       e.preventDefault();const v=id=>$(id).value.trim();
-      const listing={titre:v("#pTitre"),type:v("#pType"),ville:v("#pVille"),quartier:v("#pQuartier"),prix:Number(v("#pPrix")),periode:per,chambres:Number(v("#pCh"))||0,sdb:Number(v("#pSdb"))||0,surface:Number(v("#pSurf"))||0,voyageurs:Number(v("#pPers"))||0,description:v("#pDesc"),whatsapp:v("#pWa")};
+      const listing={titre:v("#pTitre"),type:v("#pType"),ville:v("#pVille"),quartier:v("#pQuartier"),prix:Number(v("#pPrix")),periode:per,chambres:Number(v("#pCh"))||0,sdb:Number(v("#pSdb"))||0,surface:Number(v("#pSurf"))||0,voyageurs:Number(v("#pPers"))||0,description:v("#pDesc"),whatsapp:v("#pWa"),disponible:v("#pDispo"),duree_min:v("#pDuree"),caution:v("#pCaution"),frais:v("#pFrais")};
       if(listing.type==="Terrain"){listing.chambres=0;listing.sdb=0;listing.voyageurs=0;}
       const miss=[!listing.titre&&"le titre",!listing.ville&&"la ville",!(listing.prix>0)&&"le loyer",!listing.whatsapp&&"le numéro WhatsApp"].filter(Boolean);
       if(miss.length){$("#pOut").innerHTML=`<div class="notice err">Il manque ${miss.join(", ")}.</div>`;return;}

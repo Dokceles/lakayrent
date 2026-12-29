@@ -8,20 +8,21 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=18">
+<link rel="stylesheet" href="assets/css/style.css?v=21">
 </head>
 <body data-page="annonces">
 <header id="site-header"></header>
 <main class="container">
   <div class="page-head">
     <h1 id="title">Maisons à louer en Haïti</h1>
-    <p>Du loyer le plus bas au plus élevé. Filtrez par ville, type de bien et budget.</p>
+    <p>Comparez du loyer le plus bas au plus élevé. Filtrez par lieu, type, budget et chambres.</p>
   </div>
 
   <div class="listing-layout" style="padding:22px 0 60px">
-    <aside class="panel filters" aria-label="Filtres">
-      <div class="field"><label for="fVille">Lieu</label><select id="fVille"><option value="">Tout Haïti</option></select></div>
-      <div class="field"><label for="fType">Type de bien</label><select id="fType"><option value="">Tous les types</option></select></div>
+    <aside class="panel filters" id="filters" aria-label="Filtres">
+      <div class="f-head"><h2>Filtres</h2><button class="icon-btn f-close" type="button" id="fClose" aria-label="Fermer les filtres"></button></div>
+      <div class="field"><label for="fQ">Localisation</label><input id="fQ" type="text" placeholder="Ville, commune ou quartier" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="fType">Type de logement</label><select id="fType"><option value="">Tous les types</option></select></div>
       <div class="field"><span class="label" id="perLbl">Durée de location</span>
         <div class="seg" role="group" aria-labelledby="perLbl">
           <button type="button" data-per="" aria-pressed="true">Tout</button>
@@ -29,18 +30,36 @@
           <button type="button" data-per="nuit" aria-pressed="false">À la nuit</button>
         </div>
       </div>
-      <div class="field"><label for="fMax">Prix maximum ($)</label><input id="fMax" type="number" min="0" step="10" inputmode="numeric" placeholder="Aucune limite"><span class="hint">Comparé au prix affiché (par mois ou par nuit).</span></div>
+      <div class="field"><span class="label" id="budLbl">Budget (<span class="cur-code"></span>)</span>
+        <div class="f-range" role="group" aria-labelledby="budLbl">
+          <input id="fMin" type="number" min="0" inputmode="numeric" placeholder="Min" aria-label="Budget minimum">
+          <span aria-hidden="true">–</span>
+          <input id="fMax" type="number" min="0" inputmode="numeric" placeholder="Max" aria-label="Budget maximum">
+        </div><span class="hint">Comparé au prix affiché (par mois ou par nuit).</span></div>
       <div class="field"><label for="fCh">Chambres minimum</label><select id="fCh"><option value="0">Peu importe</option><option value="1">1 et plus</option><option value="2">2 et plus</option><option value="3">3 et plus</option><option value="4">4 et plus</option><option value="5">5 et plus</option></select></div>
-      <button class="btn btn-ghost btn-sm" type="button" id="reset">Effacer les filtres</button>
+      <div class="field f-checks" id="fChecks" hidden></div>
+      <div class="f-actions">
+        <button class="btn btn-ghost btn-sm" type="button" id="reset">Effacer</button>
+        <button class="btn btn-primary btn-sm f-apply" type="button" id="fApply">Voir les résultats</button>
+      </div>
     </aside>
 
     <section aria-labelledby="title">
       <div class="toolbar">
         <div class="count" id="count" role="status">Chargement…</div>
-        <a class="btn btn-ghost btn-sm" href="carte.html" id="mapLink">Voir sur la carte</a>
-        <div class="field" style="grid-auto-flow:column;align-items:center;gap:10px"><label for="fSort">Trier</label>
-          <select id="fSort" style="width:auto"><option value="asc">Prix : du moins cher au plus cher</option><option value="desc">Prix : du plus cher au moins cher</option><option value="new">Les plus récentes</option></select></div>
+        <div class="tb-actions">
+          <button class="btn btn-ghost btn-sm f-open" type="button" id="fOpen" aria-controls="filters" aria-expanded="false"><span>Filtres</span><b class="f-n num" id="fN" hidden></b></button>
+          <div class="saved" id="saved">
+            <button class="btn btn-ghost btn-sm" type="button" id="saveBtn"></button>
+            <button class="btn btn-ghost btn-sm" type="button" id="savedBtn" aria-expanded="false" aria-controls="savedList" hidden></button>
+            <div class="saved-list" id="savedList" hidden></div>
+          </div>
+          <a class="btn btn-ghost btn-sm" href="carte.html" id="mapLink">Carte</a>
+          <div class="field sort"><label for="fSort">Trier</label>
+            <select id="fSort"><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option><option value="new">Plus récentes</option></select></div>
+        </div>
       </div>
+      <div class="chips" id="chips"></div>
       <div class="ladder" id="ladder"></div>
       <div class="grid" id="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
       <div class="more" id="more" hidden><p class="num" id="moreTxt"></p><button class="btn btn-ghost" type="button" id="moreBtn">Afficher plus d'annonces</button></div>
@@ -48,57 +67,121 @@
   </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=18"></script>
-<script src="assets/js/core.js?v=18"></script>
+<script src="assets/js/config.js?v=21"></script>
+<script src="assets/js/core.js?v=21"></script>
 <script>
 (function(){
   const L=Lakay,$=L.$,$$=L.$$,esc=L.esc;
-  const st={ville:L.param("ville"),type:L.param("type"),periode:L.param("periode"),max:L.param("max"),ch:L.param("ch")||"0",sort:L.param("tri")||"asc"};
-  $("#fVille").insertAdjacentHTML("beforeend",L.VILLES.map(v=>`<option>${esc(v)}</option>`).join(""));
+  const fold=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const DEF={ville:"",q:"",type:"",periode:"",min:"",max:"",ch:"0",sort:"asc",verif:"",dispo:""};
+  const st=Object.assign({},DEF,{ville:L.param("ville"),q:L.param("q"),type:L.param("type"),periode:L.param("periode"),min:L.param("min"),max:L.param("max"),ch:L.param("ch")||"0",sort:L.param("tri")||"asc",verif:L.param("verifie"),dispo:L.param("dispo")});
+  $$(".cur-code").forEach(e=>e.textContent=L.cur());
   $("#fType").insertAdjacentHTML("beforeend",L.TYPES.map(t=>`<option value="${esc(t.v)}">${esc(t.pl)}</option>`).join(""));
+  $("#fClose").innerHTML=L.icon("close");$("#fOpen").insertAdjacentHTML("afterbegin",L.icon("menu"));
+  $("#mapLink").insertAdjacentHTML("afterbegin",L.icon("map"));
+  const where=L.placePicker($("#fQ"),{initial:st.ville||st.q?{ville:st.ville,q:st.q}:null});
+  if(st.ville&&st.q)$("#fQ").value=st.q+", "+st.ville;
   let all=[],shown=24;const PAGE=24;
+  const inCur=v=>v?String(Math.round(L.toCur(Number(v)))):"";
   function syncInputs(){
-    if(st.ville&&!L.VILLES.includes(st.ville))$("#fVille").insertAdjacentHTML("beforeend",`<option>${esc(st.ville)}</option>`);
-    $("#fVille").value=st.ville;$("#fType").value=st.type;$("#fMax").value=st.max;$("#fCh").value=st.ch;$("#fSort").value=st.sort;
+    $("#fType").value=st.type;$("#fCh").value=st.ch;$("#fSort").value=st.sort;
+    $("#fMin").value=inCur(st.min);$("#fMax").value=inCur(st.max);
     $$("[data-per]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.per===st.periode));
+    $$("#fChecks input").forEach(c=>c.checked=!!st[c.dataset.k]);
   }
-  function pushUrl(){
+  function qs(){
     const p=new URLSearchParams();
-    if(st.ville)p.set("ville",st.ville);if(st.type)p.set("type",st.type);if(st.periode)p.set("periode",st.periode);if(st.max)p.set("max",st.max);if(st.ch!=="0")p.set("ch",st.ch);if(st.sort!=="asc")p.set("tri",st.sort);
-    history.replaceState(null,"",location.pathname+(p.toString()?"?"+p:""));
+    if(st.ville)p.set("ville",st.ville);if(st.q)p.set("q",st.q);if(st.type)p.set("type",st.type);if(st.periode)p.set("periode",st.periode);
+    if(st.min)p.set("min",st.min);if(st.max)p.set("max",st.max);if(st.ch!=="0")p.set("ch",st.ch);if(st.sort!=="asc")p.set("tri",st.sort);
+    if(st.verif)p.set("verifie","1");if(st.dispo)p.set("dispo","1");
+    return p.toString();
+  }
+  function summary(){
+    const t=L.TYPES.find(x=>x.v===st.type);const b=st.min&&st.max?L.money(st.min)+" – "+L.money(st.max):st.max?"≤ "+L.money(st.max):st.min?"≥ "+L.money(st.min):"";
+    return [(t?t.pl:"Logements"),st.q||st.ville||"Tout Haïti",st.periode==="nuit"?"à la nuit":st.periode==="mois"?"au mois":"",b,st.ch!=="0"?st.ch+"+ ch.":""].filter(Boolean).join(" · ");
+  }
+  const today=new Date().toISOString().slice(0,10);
+  function match(l){
+    if(st.ville&&l.ville!==st.ville)return false;
+    if(st.q){const f=fold(st.q);if(![l.quartier,l.ville,l.titre,l.description].some(x=>fold(x).includes(f)))return false;}
+    if(st.type&&l.type!==st.type)return false;if(st.periode&&l.periode!==st.periode)return false;
+    if(st.min&&l.prix<Number(st.min))return false;if(st.max&&l.prix>Number(st.max))return false;
+    if(l.chambres<Number(st.ch))return false;
+    if(st.verif&&!l.verifie)return false;if(st.dispo&&l.disponible&&l.disponible>today)return false;
+    return true;
+  }
+  function chips(){
+    const c=[];const t=L.TYPES.find(x=>x.v===st.type);
+    if(st.q||st.ville)c.push(["lieu",st.q?(st.q+(st.ville?", "+st.ville:"")):st.ville]);
+    if(t)c.push(["type",t.pl]);if(st.periode)c.push(["periode",st.periode==="nuit"?"À la nuit":"Au mois"]);
+    if(st.min||st.max)c.push(["budget",st.min&&st.max?L.money(st.min)+" – "+L.money(st.max):st.max?"Jusqu'à "+L.money(st.max):"Dès "+L.money(st.min)]);
+    if(st.ch!=="0")c.push(["ch",st.ch+" chambres et plus"]);if(st.verif)c.push(["verif","Propriétaire vérifié"]);if(st.dispo)c.push(["dispo","Disponible maintenant"]);
+    $("#chips").innerHTML=c.map(([k,v])=>`<button type="button" class="chip" data-chip="${k}" aria-label="Retirer le filtre ${esc(v)}">${esc(v)}${L.icon("close")}</button>`).join("")+(c.length>1?`<button type="button" class="chip-clear" data-chip="all">Tout effacer</button>`:"");
+    $("#fN").hidden=!c.length;$("#fN").textContent=c.length;
   }
   function render(keep){
     if(!keep)shown=PAGE;
-    let list=all.filter(l=>(!st.ville||l.ville===st.ville)&&(!st.type||l.type===st.type)&&(!st.periode||l.periode===st.periode)&&(!st.max||l.prix<=Number(st.max))&&(l.chambres>=Number(st.ch)));
+    let list=all.filter(match);
     const asc=list.slice().sort((a,b)=>L.monthly(a)-L.monthly(b));
     const rank=new Map(asc.map((l,i)=>[l.id,i+1]));
     if(st.sort==="asc")list=asc;else if(st.sort==="desc")list=asc.slice().reverse();else list=list.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     const t=L.TYPES.find(x=>x.v===st.type);
-    $("#title").textContent=(t?t.pl:"Maisons")+" à louer"+(st.ville?" à "+st.ville:" en Haïti");
+    $("#title").textContent=(t?t.pl:"Logements")+" à louer"+(st.q?" · "+st.q:st.ville?" à "+st.ville:" en Haïti");
     document.title=$("#title").textContent+" — LakayRent";
-    $("#count").innerHTML=`<b class="num">${list.length}</b> annonce${list.length>1?"s":""}${!st.periode&&list.some(l=>l.periode==="nuit")&&list.some(l=>l.periode==="mois")?" · les prix à la nuit sont comparés sur 30 nuits":""}`;
+    $("#count").innerHTML=`<b class="num">${list.length}</b> logement${list.length>1?"s":""}${!st.periode&&list.some(l=>l.periode==="nuit")&&list.some(l=>l.periode==="mois")?" · prix à la nuit comparés sur 30 nuits":""}`;
+    $("#fApply").textContent=`Voir ${list.length} logement${list.length>1?"s":""}`;
     $("#ladder").innerHTML=asc.length?`<span class="num">${L.money(asc[0].prix)} / ${L.periodLabel(asc[0].periode)}</span><div class="bar"></div><span class="num">${L.money(asc[asc.length-1].prix)} / ${L.periodLabel(asc[asc.length-1].periode)}</span>`:"";
     const visible=list.slice(0,shown);
-    $("#more").hidden=list.length<=shown;$("#moreTxt").textContent=`${visible.length} sur ${list.length} annonces affichées`;
-    $("#grid").innerHTML=list.length?visible.map(l=>L.card(l,{rank:rank.get(l.id)})).join(""):`<div class="empty" style="grid-column:1/-1"><h3>Aucune annonce ne correspond</h3><p>Essayez une autre ville, un autre type ou un budget plus large.</p><button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('reset').click()">Effacer les filtres</button></div>`;
-    pushUrl();
+    $("#more").hidden=list.length<=shown;$("#moreTxt").textContent=`${visible.length} sur ${list.length} logements affichés`;
+    $("#grid").innerHTML=list.length?visible.map(l=>L.card(l,{rank:rank.get(l.id)})).join(""):`<div class="empty" style="grid-column:1/-1"><h3>Aucun logement ne correspond</h3><p>Essayez un autre lieu, un autre type ou un budget plus large.</p><button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('reset').click()">Effacer les filtres</button></div>`;
+    chips();savedUI();
+    history.replaceState(null,"",location.pathname+(qs()?"?"+qs():""));
   }
-  $("#fVille").addEventListener("change",e=>{st.ville=e.target.value;render();});
   $("#fType").addEventListener("change",e=>{st.type=e.target.value;render();});
   $("#fCh").addEventListener("change",e=>{st.ch=e.target.value;render();});
   $("#fSort").addEventListener("change",e=>{st.sort=e.target.value;render();});
-  let deb;$("#fMax").addEventListener("input",e=>{clearTimeout(deb);deb=setTimeout(()=>{st.max=e.target.value;render();},250);});
+  $("#fQ").addEventListener("place",e=>{st.ville=e.detail.ville||"";st.q=e.detail.q||"";render();});
+  let dq;$("#fQ").addEventListener("input",()=>{clearTimeout(dq);dq=setTimeout(()=>{if(!$("#fQ").value.trim()){st.ville="";st.q="";render();}},300);});
+  $("#fQ").addEventListener("keydown",e=>{if(e.key==="Enter"){setTimeout(()=>{const w=where.get();st.ville=w.ville||"";st.q=w.q||"";render();where.close();});}});
+  let deb;["#fMin","#fMax"].forEach(id=>$(id).addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(()=>{
+    const a=Math.round(L.fromCur(Number($("#fMin").value)||0)),b=Math.round(L.fromCur(Number($("#fMax").value)||0));st.min=a?String(a):"";st.max=b?String(b):"";render();},300);}));
   $$("[data-per]").forEach(b=>b.addEventListener("click",()=>{st.periode=b.dataset.per;syncInputs();render();}));
-  $("#mapLink").insertAdjacentHTML("afterbegin",L.icon("map"));
-  $("#reset").addEventListener("click",()=>{Object.assign(st,{ville:"",type:"",periode:"",max:"",ch:"0",sort:"asc"});syncInputs();render();});
-  syncInputs();
+  $("#reset").addEventListener("click",()=>{Object.assign(st,DEF,{sort:st.sort});where.set({});syncInputs();render();});
+  $("#chips").addEventListener("click",e=>{const c=e.target.closest("[data-chip]");if(!c)return;const k=c.dataset.chip;
+    if(k==="all")return $("#reset").click();
+    if(k==="lieu"){st.ville="";st.q="";where.set({});}if(k==="type")st.type="";if(k==="periode")st.periode="";if(k==="budget"){st.min="";st.max="";}if(k==="ch")st.ch="0";if(k==="verif")st.verif="";if(k==="dispo")st.dispo="";
+    syncInputs();render();});
   $("#moreBtn").addEventListener("click",()=>{shown+=PAGE;render(true);});
+  // Filtres en panneau sur téléphone
+  const fl=$("#filters");
+  const openF=o=>{fl.classList.toggle("open",o);document.documentElement.classList.toggle("f-lock",o);$("#fOpen").setAttribute("aria-expanded",o);if(o)setTimeout(()=>$("#fClose").focus(),50);};
+  $("#fOpen").addEventListener("click",()=>openF(true));$("#fClose").addEventListener("click",()=>openF(false));$("#fApply").addEventListener("click",()=>openF(false));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fl.classList.contains("open"))openF(false);});
+  // Recherches sauvegardées (dans ce navigateur)
+  const KEY="lakay_searches";
+  const getS=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(_){return[];}};
+  const putS=a=>{try{localStorage.setItem(KEY,JSON.stringify(a.slice(0,12)));}catch(_){}};
+  function savedUI(){
+    const a=getS(),q=qs(),isSaved=a.some(x=>x.qs===q);
+    $("#saveBtn").innerHTML=L.icon(isSaved?"check":"plus")+(isSaved?"Recherche sauvegardée":"Sauvegarder la recherche");
+    $("#saveBtn").disabled=isSaved||!q;
+    $("#savedBtn").hidden=!a.length;$("#savedBtn").innerHTML=`Mes recherches <b class="f-n num">${a.length}</b>`;
+    $("#savedList").innerHTML=a.map((x,i)=>`<div class="sv"><a href="annonces.html?${esc(x.qs)}">${L.icon("search")}<span>${esc(x.label)}</span></a><button type="button" class="icon-btn" data-del="${i}" aria-label="Supprimer cette recherche">${L.icon("trash")}</button></div>`).join("");
+  }
+  $("#saveBtn").addEventListener("click",()=>{const a=getS();a.unshift({qs:qs(),label:summary(),date:new Date().toISOString()});putS(a);savedUI();L.toast("Recherche sauvegardée dans « Mes recherches ».");L.track&&L.track("recherche",{detail:"sauvegarde · "+summary()});});
+  $("#savedBtn").addEventListener("click",()=>{const o=$("#savedList").hidden;$("#savedList").hidden=!o;$("#savedBtn").setAttribute("aria-expanded",o);});
+  $("#savedList").addEventListener("click",e=>{const d=e.target.closest("[data-del]");if(!d)return;const a=getS();a.splice(+d.dataset.del,1);putS(a);savedUI();if(!a.length)$("#savedList").hidden=true;});
+  document.addEventListener("pointerdown",e=>{if(!$("#saved").contains(e.target)){$("#savedList").hidden=true;$("#savedBtn").setAttribute("aria-expanded","false");}});
+  syncInputs();
   (async()=>{
     if(L.session())await L.loadFavs();
     try{all=await L.getListings();
+      where.setData(all);if(st.ville&&st.q)$("#fQ").value=st.q+", "+st.ville;
       const cnt=(k,v)=>all.filter(l=>l[k]===v).length;
-      [...$("#fVille").options].forEach(o=>o.dataset.meta=o.value?cnt("ville",o.value):all.length);
       [...$("#fType").options].forEach(o=>o.dataset.meta=o.value?cnt("type",o.value):all.length);
+      const ck=[];if(all.some(l=>l.verifie))ck.push(["verif","Propriétaire vérifié"]);if(all.some(l=>l.disponible))ck.push(["dispo","Disponible maintenant"]);
+      if(ck.length){$("#fChecks").hidden=false;$("#fChecks").innerHTML=`<span class="label">Confiance et disponibilité</span>`+ck.map(([k,v])=>`<label class="check"><input type="checkbox" data-k="${k}"> ${v}</label>`).join("");
+        $$("#fChecks input").forEach(c=>c.addEventListener("change",()=>{st[c.dataset.k]=c.checked?"1":"";render();}));syncInputs();}
       render();}
     catch(e){$("#count").textContent="";$("#grid").innerHTML=`<div class="notice err" style="grid-column:1/-1">${esc(e.message)}</div>`;}
   })();
