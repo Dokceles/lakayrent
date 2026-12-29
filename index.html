@@ -192,7 +192,7 @@
       if(!window.L||!L.$){return;}
       const COORDS={"Port-au-Prince":[18.5392,-72.335],"Delmas":[18.548,-72.303],"Pétion-Ville":[18.5125,-72.2853],"Tabarre":[18.58,-72.27],"Croix-des-Bouquets":[18.577,-72.226],"Carrefour":[18.534,-72.409],"Kenscoff":[18.448,-72.286],"Jacmel":[18.2342,-72.5347],"Cap-Haïtien":[19.7578,-72.204],"Les Cayes":[18.1933,-73.7461],"Port-Salut":[18.083,-73.917],"Côte des Arcadins":[18.95,-72.7],"Saint-Marc":[19.1083,-72.6939],"Gonaïves":[19.4475,-72.6892],"Jérémie":[18.65,-74.1167],"Hinche":[19.15,-72.0167],"Île-à-Vache":[18.07,-73.64]};
       const METRO=["Port-au-Prince","Delmas","Pétion-Ville","Tabarre","Croix-des-Bouquets","Carrefour","Kenscoff"];
-      const m=window.L.map(el,{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false}).setView([18.95,-72.85],7);
+      const m=window.L.map(el,{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,zoomSnap:.25}).fitBounds([[18.0,-74.45],[19.95,-71.65]],{padding:[14,14]});
       window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(m);
       const groups={};rows.forEach(r=>{const k=METRO.includes(r.ville)?"Grand Port-au-Prince":r.ville;(groups[k]=groups[k]||[]).push(...r.prices);});
       Object.entries(groups).forEach(([v,p])=>{if(!p.length)return;const at=v==="Grand Port-au-Prince"?[18.535,-72.31]:COORDS[v];if(!at)return;
