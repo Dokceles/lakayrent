@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=17">
+<link rel="stylesheet" href="assets/css/style.css?v=18">
 </head>
 <body data-page="home">
 <header id="site-header"></header>
@@ -145,8 +145,8 @@
 </main>
 
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=17"></script>
-<script src="assets/js/core.js?v=17"></script>
+<script src="assets/js/config.js?v=18"></script>
+<script src="assets/js/core.js?v=18"></script>
 <script>
 (function(){
   const L=Lakay,$=L.$,$$=L.$$,esc=L.esc;
@@ -214,7 +214,7 @@
       $("#heroFacts").innerHTML=list.length?`<b>${list.length}</b> logements dans <b>${villes}</b> villes${isFinite(minN)?` · dès <b>${L.money(minN)}</b> la nuit`:""}${isFinite(minM)?` ou <b>${L.money(minM)}</b> par mois`:""}`:"";
       heroFeature(list);
       const byType={};list.forEach(l=>byType[l.type]=(byType[l.type]||0)+1);
-      $("#cats").innerHTML=L.TYPES.map(t=>`<a class="cat" href="annonces.html?type=${encodeURIComponent(t.v)}">${L.icon(t.icon)}<span>${esc(t.pl)}</span><small class="num">${byType[t.v]||0} annonce${(byType[t.v]||0)>1?"s":""}</small></a>`).join("")+`<a class="cats-all" href="annonces.html">Tout voir ${L.icon("arrow")}</a>`;
+      $("#cats").innerHTML=L.TYPES.map(t=>`<a class="cat" href="annonces.html?type=${encodeURIComponent(t.v)}"><span class="cat-ic">${L.icon(t.icon)}</span><span class="cat-name">${esc(t.pl)}</span><small class="num">${byType[t.v]||0} annonce${(byType[t.v]||0)>1?"s":""}</small></a>`).join("")+`<a class="cats-all" href="annonces.html">Tout voir ${L.icon("arrow")}</a>`;L.lens&&L.lens($("#cats"),".cat");
       const render=per=>{
         const sel=selection(list,per);
         $("#featured").innerHTML=sel.length?sel.map(l=>L.card(l)).join(""):`<div class="empty" style="grid-column:1/-1"><h3>Aucune annonce pour l'instant</h3><p>Soyez le premier propriétaire à publier.</p></div>`;

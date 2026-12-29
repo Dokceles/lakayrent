@@ -662,6 +662,31 @@
   L.enhanceSelects = enhanceAll;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(enhanceAll)); else setTimeout(enhanceAll);
   new MutationObserver(() => { if (document.querySelector("select:not([data-lsel]):not([data-native]):not([multiple])")) enhanceAll(); }).observe(document.documentElement, { childList: true, subtree: true });
+
+  /* Lentille de verre qui suit le survol dans un groupe (catégories…) */
+  L.lens = function (box, sel) {
+    if (!box || box.dataset.lens) return; box.dataset.lens = "1";
+    const lens = document.createElement("span"); lens.className = "glass-lens"; lens.setAttribute("aria-hidden", "true"); box.prepend(lens);
+    let cur = null;
+    const to = (el) => {
+      if (!el) { lens.classList.remove("on"); cur = null; return; }
+      const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+      const first = !lens.classList.contains("on");
+      if (first) lens.style.transition = "none";
+      lens.style.width = r.width + "px"; lens.style.height = r.height + "px";
+      lens.style.transform = `translate(${r.left - b.left}px,${r.top - b.top}px)`;
+      if (first) { lens.offsetWidth; lens.style.transition = ""; }
+      lens.classList.add("on"); cur = el;
+    };
+    box.addEventListener("pointerover", e => { const el = e.target.closest(sel); if (el && el !== cur) to(el); });
+    box.addEventListener("pointerleave", () => to(null));
+    box.addEventListener("focusin", e => { const el = e.target.closest(sel); if (el) to(el); });
+    box.addEventListener("focusout", e => { if (!box.contains(e.relatedTarget)) to(null); });
+    box.addEventListener("pointermove", e => { const b = box.getBoundingClientRect(); box.style.setProperty("--mx", (e.clientX - b.left) + "px"); box.style.setProperty("--my", (e.clientY - b.top) + "px"); }, { passive: true });
+    box.addEventListener("pointerdown", e => { if (e.target.closest(sel)) lens.classList.add("press"); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(t => box.addEventListener(t, () => lens.classList.remove("press")));
+    addEventListener("resize", () => cur && to(cur));
+  };
   L.refreshHeader = mountChrome;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountChrome); else mountChrome();
 })();

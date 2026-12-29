@@ -614,3 +614,44 @@ html.lsel-lock{overflow:hidden}
 html.lsel-lock body::after{content:"";position:fixed;inset:0;z-index:79;background:rgba(12,28,79,.35);animation:lsel-fade .2s var(--ease-out)}
 @keyframes lsel-fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.lsel-pop,.lsel-pop.is-open,.lsel-chev,.lsel-ok{transition:opacity .12s}}
+
+/* ===== Barre des catégories : liquid glass ===== */
+.cats-bar{position:relative;isolation:isolate;overflow:hidden;border:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.66) 0%,rgba(255,255,255,.44) 60%,rgba(255,255,255,.58) 100%);
+  backdrop-filter:blur(26px) saturate(210%);-webkit-backdrop-filter:blur(26px) saturate(210%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.55),inset 0 -18px 30px -24px rgba(141,185,240,.6),0 30px 60px -28px rgba(12,28,79,.45),0 2px 6px rgba(12,28,79,.06)}
+.cats-bar::before{content:"";position:absolute;inset:0 0 auto;height:55%;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0))}
+.cats-bar::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s var(--ease-out);
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(141,185,240,.28),rgba(245,182,158,.10) 45%,transparent 70%)}
+.cats-bar:hover::after{opacity:1}
+.glass-lens{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:20px;opacity:0;scale:.92;
+  background:var(--lg-fill);backdrop-filter:blur(10px) saturate(200%);-webkit-backdrop-filter:blur(10px) saturate(200%);
+  box-shadow:var(--lg-edge),0 14px 30px -14px rgba(19,41,107,.45),0 2px 4px rgba(19,41,107,.06);
+  transition:transform .55s var(--lg-spring),width .55s var(--lg-spring),height .55s var(--lg-spring),opacity .25s var(--ease-out),scale .35s var(--lg-spring)}
+.glass-lens::before{content:"";position:absolute;inset:2px 14% auto;height:40%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0));opacity:.75}
+.glass-lens.on{opacity:1;scale:1}
+.glass-lens.press{scale:.96}
+.cats-bar .cat{position:relative;z-index:1;gap:6px;padding:16px 8px 14px;background:none!important;box-shadow:none!important;overflow:visible}
+.cats-bar .cat::after{display:none}
+.cat-ic{display:grid;place-items:center;width:58px;height:58px;border-radius:19px;margin-bottom:4px;
+  background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(233,232,248,.9));
+  box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(141,185,240,.35),0 8px 16px -10px rgba(19,41,107,.45);
+  transition:transform .45s var(--lg-spring),background .3s var(--ease-out),box-shadow .3s var(--ease-out)}
+.cats-bar .cat .icon{width:28px;height:28px;margin:0;color:var(--blue);stroke-width:1.7;transform:none;transition:color .3s var(--ease-out),transform .45s var(--lg-spring)}
+.cats-bar .cat:hover .cat-ic,.cats-bar .cat:focus-visible .cat-ic{transform:translateY(-4px);background:linear-gradient(160deg,#2B4AB8,var(--navy));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 24px -12px rgba(19,41,107,.7)}
+.cats-bar .cat:hover .icon,.cats-bar .cat:focus-visible .icon{color:#fff;transform:scale(1.06)}
+.cats-bar .cat:active .cat-ic{transform:translateY(-1px) scale(.95)}
+.cat-name{font-weight:700;letter-spacing:-.01em;color:var(--navy-2)}
+.cats-bar .cat small{transition:color .3s}
+.cats-bar .cat:hover small{color:var(--blue)}
+.cats-bar .cat:focus-visible{outline:none}
+.cats-all{position:relative;z-index:1;border-radius:999px;margin-right:6px;transition:background .25s,box-shadow .25s}
+.cats-all .icon{transition:transform .35s var(--lg-spring)}
+.cats-all:hover{background:var(--lg-fill);box-shadow:var(--lg-edge),var(--lg-drop)}
+.cats-all:hover .icon{transform:translateX(4px)}
+.cats-bar>.cat,.cats-bar>.cats-all{animation:rise .7s var(--ease-out) both}
+.cats-bar>:nth-child(2){animation-delay:.04s}.cats-bar>:nth-child(3){animation-delay:.08s}.cats-bar>:nth-child(4){animation-delay:.12s}
+.cats-bar>:nth-child(5){animation-delay:.16s}.cats-bar>:nth-child(6){animation-delay:.2s}.cats-bar>:nth-child(7){animation-delay:.24s}.cats-bar>:nth-child(8){animation-delay:.28s}
+@media (max-width:640px){.cat-ic{width:50px;height:50px;border-radius:16px}.cats-bar .cat .icon{width:24px;height:24px}}
+@media (prefers-reduced-motion:reduce){.glass-lens,.cat-ic,.cats-bar .cat .icon{transition:opacity .2s}.cats-bar>*{animation:none}}
