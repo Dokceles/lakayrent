@@ -129,3 +129,11 @@ data/annonces.csv             100 annonces d'exemple
 apps-script/Code.gs           back-end Google Apps Script
 .github/workflows/photos.yml  téléchargement automatique des photos
 ```
+
+## Tableau de bord privé — LakayRent Pilotage
+
+Outil séparé du site (dossier `pilotage/`) qui lit la feuille « LakayRent – données » et affiche les visites et les indicateurs clés.
+
+- Adresse : https://script.google.com/macros/s/AKfycbwq7tmiw3ZJ9o4L8mtOc6RMn9EEEOaBVcSfpn48cKfsPbO6blmx8PWI7tMWX0tuuKDE/exec
+- Accès : **moi uniquement** (compte euler5025@gmail.com). Personne d'autre ne peut l'ouvrir.
+- Si Google affiche « Impossible d'ouvrir le fichier », c'est que plusieurs comptes Google sont connectés dans le navigateur : ouvrez le lien dans une fenêtre privée connectée uniquement à euler5025@gmail.com.
