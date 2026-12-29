@@ -422,7 +422,7 @@ a{text-underline-offset:.18em;text-decoration-thickness:1.5px}
 .socials{display:flex;gap:10px;align-items:center}
 .socials a{width:44px;height:44px;border-radius:999px;background:#fff;color:var(--navy);display:grid;place-items:center}
 .socials a .icon{width:22px;height:22px}
-.socials svg.flag{width:46px;height:30px;border-radius:5px;margin-left:6px}
+.socials .flag{width:64px;height:auto;aspect-ratio:5/3;border-radius:4px;margin-left:6px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 .footer-cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:24px;padding:22px 0;border-top:1px solid rgba(255,255,255,.15)}
 @media (max-width:760px){.footer-cols{grid-template-columns:1fr 1fr}}
 .footer-cols h4{font-size:15px;margin-bottom:10px}

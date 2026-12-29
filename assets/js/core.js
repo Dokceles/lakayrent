@@ -92,7 +92,7 @@
     if (p.startsWith("FILL")) return `<svg class="icon fill ${cls || ""}" viewBox="0 0 24 24" aria-hidden="true">${p.slice(4)}</svg>`;
     return `<svg class="icon ${cls || ""}" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
   };
-  L.flag = '<svg class="flag" viewBox="0 0 30 20" aria-label="Drapeau d\'Haïti" role="img"><rect width="30" height="10" fill="#00209F"/><rect y="10" width="30" height="10" fill="#D21034"/><rect x="10.5" y="6.5" width="9" height="7" fill="#fff"/><path d="M15 7.6v3.2" stroke="#2F7D3A" stroke-width="1.2"/><path d="M12.2 12.6h5.6" stroke="#2F7D3A" stroke-width="1"/><circle cx="15" cy="7.8" r="1" fill="#2F7D3A"/></svg>';
+  L.flag = '<img class="flag" src="assets/img/drapeau-haiti.svg" alt="Drapeau d\'Haïti" width="64" height="38" loading="lazy">';
   L.logoMark = '<svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M9 30 32 11l23 19" fill="none" stroke="#13296B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 27v26h34V27" fill="none" stroke="#13296B" stroke-width="5" stroke-linejoin="round"/><path d="M19 30 32 19.5 45 30v20H19z" fill="#F7A81B"/><rect x="28" y="37" width="8" height="13" fill="#13296B"/><path d="M14 53V20" stroke="#13296B" stroke-width="3.2" stroke-linecap="round"/><path d="M14 20c-4-6-9-6-12-4 4-1 7 0 9 3-4-2-8 0-10 3 4-2 8-2 11 0-1-4 1-8 5-9-3 3-3 5-3 7" fill="#2F5BD3"/><path d="M14 20c3-6 9-7 12-5-4 0-7 1-9 4 4-2 8-1 10 2-4-1-8-1-11 1" fill="#2F5BD3"/></svg>';
 
   /* ================= CSV ================= */
