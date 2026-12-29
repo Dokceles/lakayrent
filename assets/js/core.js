@@ -77,6 +77,11 @@
     inbox: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',
     send: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
     swap: '<path d="M7 7h13l-4-4M17 17H4l4 4"/>',
+    bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    drop: '<path d="M12 3s7 7.6 7 12a7 7 0 0 1-14 0c0-4.4 7-12 7-12z"/>',
+    wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
+    car: '<path d="M5 17h14v-5l-2-5H7l-2 5z"/><path d="M5 12h14M7 17v2M17 17v2"/><circle cx="8" cy="14.5" r=".8"/><circle cx="16" cy="14.5" r=".8"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     whatsapp: 'FILL<path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/>',
     facebook: 'FILL<path d="M14 8V6.5c0-.7.5-1 1-1h2V2h-3c-2.8 0-4 2-4 4.3V8H8v3.5h2V22h4V11.5h2.8L17.5 8z"/>',
@@ -397,22 +402,23 @@
     opt = opt || {};
     const favOn = L.favs().includes(l.id);
     const where = [l.quartier, l.ville].filter(Boolean).join(", ");
+    const url = "annonce.html?id=" + encodeURIComponent(l.id);
+    const second = l.photos && l.photos[1] ? `<img class="alt" src="${esc(L.thumb(l.photos[1]))}" alt="" loading="lazy" decoding="async">` : "";
     return `<article class="card">
       <div class="card-media">
-        <img src="${esc(L.thumb(L.photoOf(l)))}" alt="${esc(l.type)} à ${esc(l.ville)}" loading="lazy" decoding="async">
-        <div class="card-badges"><span class="badge badge-green">À louer</span>${l.exemple ? '<span class="badge badge-dark">Exemple</span>' : ""}</div>
-        <button class="fav" type="button" data-fav="${esc(l.id)}" aria-pressed="${favOn}" aria-label="Ajouter aux favoris">${L.icon("heart")}</button>
-        ${opt.rank ? `<span class="badge badge-sun rank num">N° ${opt.rank} des prix les plus bas</span>` : ""}
+        <img src="${esc(L.thumb(L.photoOf(l)))}" alt="${esc(l.type)} à ${esc(l.ville)}" loading="lazy" decoding="async">${second}
+        ${l.exemple ? '<div class="card-badges"><span class="badge badge-dark">Exemple</span></div>' : ""}
+        <button class="fav" type="button" data-fav="${esc(l.id)}" aria-pressed="${favOn}" aria-label="Ajouter « ${esc(l.titre)} » aux favoris">${L.icon("heart")}</button>
+        <span class="price-chip ${l.periode} num">${L.money(l.prix)}<small>/ ${L.periodLabel(l.periode)}</small></span>
+        ${opt.rank ? `<span class="badge badge-sun rank num" title="Rang parmi les loyers les plus bas">N° ${opt.rank}</span>` : ""}
       </div>
       <div class="card-body">
-        <h3 class="card-title"><a href="annonce.html?id=${encodeURIComponent(l.id)}">${esc(l.titre)}</a></h3>
-        <div class="loc">${L.icon("pin")}${esc(where)}, HT</div>
-        <div class="price num">${L.money(l.prix)} <small>/ ${L.periodLabel(l.periode)}</small></div>
+        <h3 class="card-title"><a href="${url}">${esc(l.titre)}</a></h3>
+        <div class="loc">${L.icon("pin")}${esc(where)}</div>
         <div class="specs num">
-          ${l.type === "Terrain" ? "" : `<span>${L.icon("bed")}${l.chambres} ch.</span><span>${L.icon("bath")}${l.sdb} sdb</span>`}
+          ${l.type === "Terrain" ? `<span>${L.icon("trees")}Terrain</span>` : `<span>${L.icon("bed")}${l.chambres} ch.</span><span>${L.icon("bath")}${l.sdb} sdb</span>`}
           ${l.surface ? `<span>${L.icon("ruler")}${l.surface} m²</span>` : ""}
         </div>
-        <div class="card-foot"><a class="btn btn-primary btn-sm" href="annonce.html?id=${encodeURIComponent(l.id)}">Voir détails ${L.icon("arrow")}</a></div>
       </div>
     </article>`;
   };

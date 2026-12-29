@@ -7,8 +7,8 @@
 <meta name="description" content="Toutes les maisons, appartements, villas et terrains à louer en Haïti, classés du moins cher au plus cher.">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=10">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=11">
 </head>
 <body data-page="annonces">
 <header id="site-header"></header>
@@ -43,19 +43,20 @@
       </div>
       <div class="ladder" id="ladder"></div>
       <div class="grid" id="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+      <div class="more" id="more" hidden><p class="num" id="moreTxt"></p><button class="btn btn-ghost" type="button" id="moreBtn">Afficher plus d'annonces</button></div>
     </section>
   </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=10"></script>
-<script src="assets/js/core.js?v=10"></script>
+<script src="assets/js/config.js?v=11"></script>
+<script src="assets/js/core.js?v=11"></script>
 <script>
 (function(){
   const L=Lakay,$=L.$,$$=L.$$,esc=L.esc;
   const st={ville:L.param("ville"),type:L.param("type"),periode:L.param("periode"),max:L.param("max"),ch:L.param("ch")||"0",sort:L.param("tri")||"asc"};
   $("#fVille").insertAdjacentHTML("beforeend",L.VILLES.map(v=>`<option>${esc(v)}</option>`).join(""));
   $("#fType").insertAdjacentHTML("beforeend",L.TYPES.map(t=>`<option value="${esc(t.v)}">${esc(t.pl)}</option>`).join(""));
-  let all=[];
+  let all=[],shown=24;const PAGE=24;
   function syncInputs(){
     if(st.ville&&!L.VILLES.includes(st.ville))$("#fVille").insertAdjacentHTML("beforeend",`<option>${esc(st.ville)}</option>`);
     $("#fVille").value=st.ville;$("#fType").value=st.type;$("#fMax").value=st.max;$("#fCh").value=st.ch;$("#fSort").value=st.sort;
@@ -66,7 +67,8 @@
     if(st.ville)p.set("ville",st.ville);if(st.type)p.set("type",st.type);if(st.periode)p.set("periode",st.periode);if(st.max)p.set("max",st.max);if(st.ch!=="0")p.set("ch",st.ch);if(st.sort!=="asc")p.set("tri",st.sort);
     history.replaceState(null,"",location.pathname+(p.toString()?"?"+p:""));
   }
-  function render(){
+  function render(keep){
+    if(!keep)shown=PAGE;
     let list=all.filter(l=>(!st.ville||l.ville===st.ville)&&(!st.type||l.type===st.type)&&(!st.periode||l.periode===st.periode)&&(!st.max||l.prix<=Number(st.max))&&(l.chambres>=Number(st.ch)));
     const asc=list.slice().sort((a,b)=>L.monthly(a)-L.monthly(b));
     const rank=new Map(asc.map((l,i)=>[l.id,i+1]));
@@ -76,7 +78,9 @@
     document.title=$("#title").textContent+" — LakayRent";
     $("#count").innerHTML=`<b class="num">${list.length}</b> annonce${list.length>1?"s":""}${!st.periode&&list.some(l=>l.periode==="nuit")&&list.some(l=>l.periode==="mois")?" · les prix à la nuit sont comparés sur 30 nuits":""}`;
     $("#ladder").innerHTML=asc.length?`<span class="num">${L.money(asc[0].prix)} / ${L.periodLabel(asc[0].periode)}</span><div class="bar"></div><span class="num">${L.money(asc[asc.length-1].prix)} / ${L.periodLabel(asc[asc.length-1].periode)}</span>`:"";
-    $("#grid").innerHTML=list.length?list.map(l=>L.card(l,{rank:rank.get(l.id)})).join(""):`<div class="empty" style="grid-column:1/-1"><h3>Aucune annonce ne correspond</h3><p>Essayez une autre ville, un autre type ou un budget plus large.</p><button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('reset').click()">Effacer les filtres</button></div>`;
+    const visible=list.slice(0,shown);
+    $("#more").hidden=list.length<=shown;$("#moreTxt").textContent=`${visible.length} sur ${list.length} annonces affichées`;
+    $("#grid").innerHTML=list.length?visible.map(l=>L.card(l,{rank:rank.get(l.id)})).join(""):`<div class="empty" style="grid-column:1/-1"><h3>Aucune annonce ne correspond</h3><p>Essayez une autre ville, un autre type ou un budget plus large.</p><button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('reset').click()">Effacer les filtres</button></div>`;
     pushUrl();
   }
   $("#fVille").addEventListener("change",e=>{st.ville=e.target.value;render();});
@@ -88,6 +92,7 @@
   $("#mapLink").insertAdjacentHTML("afterbegin",L.icon("map"));
   $("#reset").addEventListener("click",()=>{Object.assign(st,{ville:"",type:"",periode:"",max:"",ch:"0",sort:"asc"});syncInputs();render();});
   syncInputs();
+  $("#moreBtn").addEventListener("click",()=>{shown+=PAGE;render(true);});
   (async()=>{
     if(L.session())await L.loadFavs();
     try{all=await L.getListings();render();}

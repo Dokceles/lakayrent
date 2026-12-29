@@ -6,26 +6,26 @@
 <title>Annonce — LakayRent</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=10">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/css/style.css?v=11">
 </head>
 <body data-page="annonces">
 <header id="site-header"></header>
 <main class="container">
-  <div style="padding-top:22px"><a class="btn btn-ghost btn-sm" href="annonces.html" id="back">Retour aux annonces</a></div>
-  <div id="root"><div class="detail"><div class="skeleton" style="min-height:420px"></div><div class="skeleton"></div></div></div>
+  <nav class="crumbs" aria-label="Fil d'Ariane" id="crumbs"><a href="annonces.html" id="back">Annonces</a></nav>
+  <div id="root"><div class="skeleton" style="min-height:460px;margin:18px 0 60px"></div></div>
   <section class="section" id="similar" hidden>
     <h2 class="section-title">Annonces similaires</h2>
     <div class="grid four" id="simGrid"></div>
   </section>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=10"></script>
-<script src="assets/js/core.js?v=10"></script>
+<script src="assets/js/config.js?v=11"></script>
+<script src="assets/js/core.js?v=11"></script>
 <script>
 (function(){
   const L=Lakay,$=L.$,$$=L.$$,esc=L.esc;
-  $("#back").insertAdjacentHTML("afterbegin",L.icon("back"));
   const id=L.param("id");
   function waLink(l){
     const digits=String(l.whatsapp||"").replace(/\D/g,"");
@@ -45,43 +45,81 @@
       <button class="btn btn-primary" type="submit">${L.icon("send")}Envoyer la demande</button>
     </form>`;
   }
+  // Équipements repérés dans la description (on n'affiche que ce que le propriétaire a écrit)
+  const AMEN=[["inverter","Inverter","bolt"],["génératrice","Génératrice","bolt"],["solaire","Panneaux solaires","sun"],["citerne","Citerne d'eau","drop"],["réservoir","Réservoir d'eau","drop"],["piscine","Piscine","drop"],["wi-fi","Wi-Fi","wifi"],["fibre","Internet fibre","wifi"],["gardien","Gardien","shield"],["sécurité","Sécurité","shield"],["caméra","Caméras","shield"],["barrière","Accès fermé","shield"],["parking","Parking","car"],["garage","Garage","car"],["jardin","Jardin","trees"],["cour","Cour","trees"],["terrasse","Terrasse","sun"],["balcon","Balcon","sun"],["vue","Belle vue","eye"],["plage","Plage proche","sun"],["meublé","Meublé","sofa"],["cuisine équipée","Cuisine équipée","house"],["cheminée","Cheminée","house"],["ménage","Ménage inclus","check"],["linge","Linge fourni","check"]];
+  function amenities(l){const d=(l.description||"").toLowerCase();const out=[];AMEN.forEach(([k,lab,ic])=>{if(d.includes(k)&&!out.some(o=>o[0]===lab)&&!(lab==="Meublé"&&d.includes("non meublé")))out.push([lab,ic]);});return out.slice(0,10);}
+  function gallery(photos,l){
+    const n=photos.length,alt=`${l.type} à ${l.ville}`;
+    const cell=(p,i,cls)=>`<button type="button" class="g-cell ${cls||""}" data-i="${i}" aria-label="Agrandir la photo ${i+1} sur ${n}"><img src="${esc(i===0?L.img(p):L.thumb(p))}" ${i===0?"":'loading="lazy"'} alt="${i===0?esc(alt):""}"></button>`;
+    const shown=photos.slice(0,5);
+    return `<div class="g-mosaic g-${Math.min(n,5)}">${shown.map((p,i)=>cell(p,i,i===0?"g-main":"")).join("")}
+      ${n>1?`<button type="button" class="g-all" data-i="0">${L.icon("image")}Voir les ${n} photos</button>`:""}</div>`;
+  }
+  function lightbox(photos,start){
+    let i=start,lb=$("#lb");
+    if(!lb){lb=document.createElement("dialog");lb.id="lb";lb.className="lightbox";lb.setAttribute("aria-label","Photos du logement");document.body.appendChild(lb);}
+    const draw=()=>{lb.innerHTML=`<div class="lb-top"><span class="num">${i+1} / ${photos.length}</span><button type="button" class="lb-x" aria-label="Fermer">${L.icon("close")}</button></div>
+      <img src="${esc(L.img(photos[i]))}" alt="Photo ${i+1} sur ${photos.length}">
+      ${photos.length>1?`<button type="button" class="lb-nav prev" aria-label="Photo précédente">${L.icon("back")}</button><button type="button" class="lb-nav next" aria-label="Photo suivante">${L.icon("arrow")}</button>`:""}`;
+      lb.querySelector(".lb-x").onclick=()=>lb.close();
+      const p=lb.querySelector(".prev"),n=lb.querySelector(".next");if(p){p.onclick=()=>{i=(i-1+photos.length)%photos.length;draw();};n.onclick=()=>{i=(i+1)%photos.length;draw();};}};
+    draw();
+    lb.onkeydown=e=>{if(e.key==="ArrowLeft"){i=(i-1+photos.length)%photos.length;draw();}if(e.key==="ArrowRight"){i=(i+1)%photos.length;draw();}};
+    let x0=null;lb.ontouchstart=e=>{x0=e.touches[0].clientX;};lb.ontouchend=e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40){i=(i+(dx<0?1:-1)+photos.length)%photos.length;draw();}x0=null;};
+    lb.onclick=e=>{if(e.target===lb)lb.close();};
+    lb.showModal();
+  }
+  function miniMap(l){
+    const COORDS={"Port-au-Prince":[18.5392,-72.335],"Delmas":[18.548,-72.303],"Pétion-Ville":[18.5125,-72.2853],"Tabarre":[18.58,-72.27],"Croix-des-Bouquets":[18.577,-72.226],"Carrefour":[18.534,-72.409],"Kenscoff":[18.448,-72.286],"Jacmel":[18.2342,-72.5347],"Cap-Haïtien":[19.7578,-72.204],"Les Cayes":[18.1933,-73.7461],"Port-Salut":[18.083,-73.917],"Côte des Arcadins":[18.95,-72.7],"Saint-Marc":[19.1083,-72.6939],"Gonaïves":[19.4475,-72.6892],"Jérémie":[18.65,-74.1167],"Hinche":[19.15,-72.0167],"Île-à-Vache":[18.07,-73.64]};
+    const at=COORDS[l.ville];const el=$("#where");if(!at||!el){el&&el.closest(".d-block").remove();return;}
+    const go=()=>{const m=window.L.map(el,{scrollWheelZoom:false,zoomControl:true}).setView(at,13);
+      window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(m);
+      window.L.circle(at,{radius:900,color:"#2F5BD3",weight:2,fillColor:"#8DB9F0",fillOpacity:.35}).addTo(m);};
+    const load=()=>{if(window.L&&window.L.map)return go();const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";sc.onload=go;document.head.appendChild(sc);};
+    if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();load();}},{rootMargin:"200px"});io.observe(el);}else load();
+  }
   function render(l,all){
     document.title=l.titre+" — LakayRent";
     const photos=l.photos.length?l.photos:[L.photoOf(l)];
     const isLand=l.type==="Terrain";
-    const specs=[
-      !isLand&&[L.icon("bed"),l.chambres,"Chambres"],
-      !isLand&&[L.icon("bath"),l.sdb,"Salles de bain"],
-      l.surface&&[L.icon("ruler"),l.surface+" m²","Surface"],
-      !isLand&&l.voyageurs&&[L.icon("users"),l.voyageurs,"Personnes max"],
-      [L.icon("calendar"),l.periode==="nuit"?"Courte durée":"Longue durée",l.periode==="nuit"?"Loyer à la nuit":"Loyer au mois"]
+    const facts=[
+      !isLand&&[L.icon("bed"),`${l.chambres} chambre${l.chambres>1?"s":""}`],
+      !isLand&&[L.icon("bath"),`${l.sdb} salle${l.sdb>1?"s":""} de bain`],
+      l.surface&&[L.icon("ruler"),`${l.surface} m²`],
+      !isLand&&l.voyageurs&&[L.icon("users"),`${l.voyageurs} personnes max`],
+      [L.icon("calendar"),l.periode==="nuit"?"Location à la nuit":"Location au mois"]
     ].filter(Boolean);
-    const wa=waLink(l);
-    $("#root").innerHTML=`<div class="detail">
-      <div>
-        <div class="gallery">
-          <div class="gallery-main"><img id="mainImg" src="${esc(L.img(photos[0]))}" alt="${esc(l.type)} à ${esc(l.ville)}"></div>
-          ${photos.length>1?`<div class="thumbs">${photos.map((p,i)=>`<button type="button" data-i="${i}" aria-current="${i===0}" aria-label="Photo ${i+1}"><img src="${esc(L.thumb(p))}" alt="" loading="lazy"></button>`).join("")}</div>`:""}
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px"><span class="badge badge-green">À louer</span><span class="badge badge-soft">${esc(l.type)}</span>${l.exemple?'<span class="badge badge-dark">Annonce d\'exemple</span>':""}</div>
-        <h1>${esc(l.titre)}</h1>
-        <div class="loc">${L.icon("pin")}${esc([l.quartier,l.ville].filter(Boolean).join(", "))}, Haïti</div>
-        <div class="spec-grid num">${specs.map(([i,v,t])=>`<div>${i}<b>${esc(v)}</b><span>${esc(t)}</span></div>`).join("")}</div>
-        <h2 class="section-title" style="font-size:24px;margin-bottom:12px">Description</h2>
-        <p class="desc">${esc(l.description||"Le propriétaire n'a pas encore ajouté de description.")}</p>
+    const wa=waLink(l),am=amenities(l),where=[l.quartier,l.ville].filter(Boolean).join(", ");
+    $("#crumbs").innerHTML=`<a href="annonces.html">Annonces</a>${L.icon("chevron")}<a href="annonces.html?ville=${encodeURIComponent(l.ville)}">${esc(l.ville)}</a>${L.icon("chevron")}<span aria-current="page">${esc(l.titre)}</span>`;
+    $("#root").innerHTML=`
+      <div class="d-head">
+        <div><h1>${esc(l.titre)}</h1>
+          <div class="d-sub"><span class="loc">${L.icon("pin")}${esc(where)}, Haïti</span><span class="badge badge-soft">${esc(l.type)}</span>${l.exemple?'<span class="badge badge-dark">Annonce d\'exemple</span>':""}</div></div>
+        <div class="d-actions"><button class="btn btn-ghost btn-sm" type="button" id="share">${L.icon("send")}<span>Partager</span></button>
+          <button class="btn btn-ghost btn-sm" type="button" data-fav="${esc(l.id)}" aria-pressed="${L.favs().includes(l.id)}" id="favBig">${L.icon("heart")}<span>${L.favs().includes(l.id)?"Dans vos favoris":"Favori"}</span></button></div>
       </div>
-      <aside class="panel contact-card">
-        <div><div class="price num">${L.money(l.prix)} <small>/ ${L.periodLabel(l.periode)}</small></div>
-          ${l.periode==="nuit"?`<div class="hint" style="color:var(--muted);font-size:13px">Soit environ ${L.money(l.prix*30)} pour 30 nuits</div>`:""}</div>
-        <div class="owner-line"><span class="avatar">${esc((l.proprietaire_nom||"P")[0].toUpperCase())}</span><div><b>${esc(l.proprietaire_nom||"Propriétaire")}</b><span>Propriétaire${l.date?" · publié le "+esc(L.dateFr(l.date)):""}</span></div></div>
-        ${wa?`<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener">${L.icon("whatsapp")}Écrire sur WhatsApp</a><div class="wa-number num">${esc(l.whatsapp)}</div>`:""}
-        <button class="btn btn-ghost btn-block" type="button" data-fav="${esc(l.id)}" aria-pressed="${L.favs().includes(l.id)}" id="favBig">${L.icon("heart")}<span>${L.favs().includes(l.id)?"Dans vos favoris":"Ajouter aux favoris"}</span></button>
-        <div class="divider">ou</div>
-        ${requestBlock(l)}
-      </aside>
-    </div>`;
-    $$(".thumbs button").forEach(b=>b.addEventListener("click",()=>{$("#mainImg").src=L.img(photos[+b.dataset.i]);$$(".thumbs button").forEach(x=>x.setAttribute("aria-current",x===b));}));
-    const fb=$("#favBig");fb.addEventListener("click",()=>setTimeout(()=>{fb.querySelector("span").textContent=fb.getAttribute("aria-pressed")==="true"?"Dans vos favoris":"Ajouter aux favoris";},50));
+      ${gallery(photos,l)}
+      <div class="detail">
+        <div class="d-main">
+          <ul class="facts num">${facts.map(([i,t])=>`<li>${i}${esc(t)}</li>`).join("")}</ul>
+          <section class="d-block"><h2>Description</h2><p class="desc">${esc(l.description||"Le propriétaire n'a pas encore ajouté de description.")}</p></section>
+          ${am.length?`<section class="d-block"><h2>Ce que propose ce logement</h2><ul class="amen">${am.map(([t,ic])=>`<li>${L.icon(ic)}${esc(t)}</li>`).join("")}</ul></section>`:""}
+          <section class="d-block"><h2>Emplacement</h2><p class="d-note">${esc(where)}. La zone est indiquée de façon approximative ; le propriétaire vous donnera l'adresse exacte.</p><div class="where" id="where" role="region" aria-label="Carte du quartier"></div></section>
+        </div>
+        <aside class="panel contact-card" id="contact">
+          <div><div class="price num">${L.money(l.prix)} <small>/ ${L.periodLabel(l.periode)}</small></div>
+            ${l.periode==="nuit"?`<div class="d-note">Soit environ ${L.money(l.prix*30)} pour 30 nuits</div>`:""}</div>
+          <div class="owner-line"><span class="avatar">${esc((l.proprietaire_nom||"P")[0].toUpperCase())}</span><div><b>${esc(l.proprietaire_nom||"Propriétaire")}</b><span>Propriétaire${l.date?" · publié le "+esc(L.dateFr(l.date)):""}</span></div></div>
+          ${wa?`<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener">${L.icon("whatsapp")}Écrire sur WhatsApp</a><div class="wa-number num">${esc(l.whatsapp)}</div>`:""}
+          <div class="divider">ou</div>
+          ${requestBlock(l)}
+        </aside>
+      </div>
+      <div class="m-bar"><div class="num"><b>${L.money(l.prix)}</b> / ${L.periodLabel(l.periode)}</div>${wa?`<a class="btn btn-wa" href="${esc(wa)}" target="_blank" rel="noopener">${L.icon("whatsapp")}WhatsApp</a>`:`<a class="btn btn-primary" href="#contact">Contacter</a>`}</div>`;
+    $$(".g-cell,.g-all").forEach(b=>b.addEventListener("click",()=>lightbox(photos,+b.dataset.i)));
+    $("#share").addEventListener("click",async()=>{const url=location.href;try{if(navigator.share){await navigator.share({title:l.titre,url});return;}await navigator.clipboard.writeText(url);L.toast("Lien copié");}catch(_){}});
+    miniMap(l);
+    const fb=$("#favBig");fb.addEventListener("click",()=>setTimeout(()=>{fb.querySelector("span").textContent=fb.getAttribute("aria-pressed")==="true"?"Dans vos favoris":"Favori";},50));
     const f=$("#reqForm");
     if(f)f.addEventListener("submit",async e=>{
       e.preventDefault();const tel=$("#rTel").value.trim();
@@ -98,7 +136,7 @@
     if(L.session())await L.loadFavs();
     try{
       const all=await L.getListings();const l=all.find(x=>x.id===id);
-      if(!l){$("#root").innerHTML=`<div class="empty" style="margin:30px 0 60px"><h3>Annonce introuvable</h3><p>Elle a peut-être été retirée par son propriétaire.</p><a class="btn btn-primary btn-sm" href="annonces.html">Voir les annonces</a></div>`;return;}
+      if(!l){$("#root").innerHTML=`<div class="empty" style="margin:18px 0 60px"><h3>Annonce introuvable</h3><p>Elle a peut-être été retirée par son propriétaire.</p><a class="btn btn-primary btn-sm" href="annonces.html">Voir les annonces</a></div>`;return;}
       render(l,all);
     }catch(e){$("#root").innerHTML=`<div class="notice err" style="margin:30px 0">${esc(e.message)}</div>`;}
   })();
